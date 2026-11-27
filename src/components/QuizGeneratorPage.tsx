@@ -661,7 +661,6 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
           ? 'Network connection was interrupted while contacting the AI server. Your PDF is cached — click Try Again.'
           : rawMessage;
       setGenerationError(message);
-      onNotify?.('warning', 'Quiz Generation Paused', message);
     } finally {
       inFlightRef.current = false;
       activeAbortRef.current = null;

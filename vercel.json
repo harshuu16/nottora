@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/quiz/generate.ts": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/sitemap.xml",
