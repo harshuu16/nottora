@@ -181,6 +181,10 @@ export function parseUrlToRouteState(
           category: rawCat,
         };
       }
+    } else if (segments[0] === 'quiz') {
+      view = { type: 'quiz' };
+    } else if (segments[0] === 'flashcards') {
+      view = { type: 'flashcards' };
     } else if (segments[0] === 'material' && segments[1]) {
       materialId = segments[1];
       // Try to determine subject context from material if possible
@@ -264,6 +268,10 @@ export function buildUrlFromRouteState(
     }
   } else if (state.view.type === 'category') {
     basePath = `/category/${encodeURIComponent(state.view.category)}`;
+  } else if (state.view.type === 'quiz') {
+    basePath = '/quiz';
+  } else if (state.view.type === 'flashcards') {
+    basePath = '/flashcards';
   }
 
   // Material appending

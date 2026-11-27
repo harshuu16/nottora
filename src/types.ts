@@ -74,7 +74,78 @@ export type ViewMode =
   | { type: 'home' }
   | { type: 'subject'; subjectId: string; initialCategory?: MaterialCategory }
   | { type: 'category'; category: MaterialCategory }
+  | { type: 'quiz' }
+  | { type: 'flashcards' }
   | { type: 'search'; query: string };
+
+// ==========================================
+// AI QUIZ GENERATOR TYPES
+// ==========================================
+
+export type QuizDifficulty = 'easy' | 'medium' | 'hard';
+export type QuizGenerationMode = 'both' | 'mcq' | 'important-questions';
+
+export interface QuizMcqItem {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  pageReference: string;
+  difficulty: QuizDifficulty;
+}
+
+export interface QuizImportantQuestion {
+  id: string;
+  question: string;
+  questionType: 'short' | 'medium' | 'long';
+  marks: number;
+  modelAnswer: string;
+  keyPoints: string[];
+  pageReference: string;
+}
+
+export interface GeneratedQuizData {
+  documentSummary: string;
+  topicsCovered: string[];
+  mcqs: QuizMcqItem[];
+  importantQuestions: QuizImportantQuestion[];
+  meta?: {
+    generatedAt: string;
+    totalPages: number | null;
+    analyzedPages: number | null;
+    extractionMode: 'text' | 'pdf-vision' | 'page-vision';
+  };
+}
+
+// ==========================================
+// AI FLASHCARDS TYPES
+// ==========================================
+
+export interface FlashcardItem {
+  id: string;
+  subject: string;
+  unit: string;
+  question: string;
+  answer: string;
+  explanation: string;
+  formula?: string;
+  pageReference?: string;
+}
+
+export interface GeneratedFlashcardsData {
+  cards: FlashcardItem[];
+  subjectName: string;
+  unitLabel: string;
+  materialTitle: string;
+  meta?: {
+    generatedAt: string;
+    totalPages: number | null;
+    analyzedPages: number | null;
+    extractionMode: 'text' | 'pdf-vision' | 'page-vision';
+    modelUsed?: string;
+  };
+}
 
 // ==========================================
 // SUPABASE DATABASE & BACKEND ARCHITECTURE

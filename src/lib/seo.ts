@@ -283,7 +283,53 @@ export function getSeoConfigForRoute(
     };
   }
 
-  // 4. Default: Homepage
+  // 4. AI Quiz Generator View
+  if (view.type === 'quiz') {
+    const title = 'AI Quiz Generator — Practice From Your Unit PDF Notes | Nottora';
+    const description =
+      'Generate exam-focused important questions and interactive MCQs strictly from your uploaded college unit PDF notes on Nottora.';
+    const canonicalUrl = `${SITE_ORIGIN}/quiz`;
+
+    return {
+      title,
+      description,
+      canonicalUrl,
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Nottora AI Quiz Generator',
+        description,
+        applicationCategory: 'EducationalApplication',
+        url: canonicalUrl,
+      },
+    };
+  }
+
+  // 5. Flashcards View
+  if (view.type === 'flashcards') {
+    const title = 'Flashcards — Interactive 3D Study Revision | Nottora';
+    const description =
+      'Revise core college subjects faster with interactive 3D flip flashcards on Nottora.';
+    const canonicalUrl = `${SITE_ORIGIN}/flashcards`;
+
+    return {
+      title,
+      description,
+      canonicalUrl,
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Nottora Flashcards',
+        description,
+        applicationCategory: 'EducationalApplication',
+        url: canonicalUrl,
+      },
+    };
+  }
+
+  // 6. Default: Homepage
   return {
     title: DEFAULT_BRAND_TITLE,
     description: DEFAULT_DESCRIPTION,

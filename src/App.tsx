@@ -27,6 +27,8 @@ import { MaterialCard } from './components/MaterialCard';
 import { StudyMotivation } from './components/StudyMotivation';
 import { SubjectPage } from './components/SubjectPage';
 import { CategoryPage } from './components/CategoryPage';
+import { QuizGeneratorPage } from './components/QuizGeneratorPage';
+import { FlashcardsPage } from './components/FlashcardsPage';
 import { MaterialModal } from './components/MaterialModal';
 import { SearchModal } from './components/SearchModal';
 import { BookmarksDrawer } from './components/BookmarksDrawer';
@@ -519,6 +521,48 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNavigateQuiz = () => {
+    const nextView: ViewMode = { type: 'quiz' };
+    setView(nextView);
+    setActiveMaterial(null);
+    setIsPdfViewerOpen(false);
+    setIsSearchModalOpen(false);
+    setIsAdminPortalOpen(false);
+
+    const nextRoute: AppRouteState = {
+      view: nextView,
+      materialId: null,
+      isPdfViewerOpen: false,
+      isSearchOpen: false,
+      isAdminOpen: false,
+      internalStep: (window.history.state?.internalStep || 0) + 1,
+    };
+    const url = buildUrlFromRouteState(nextRoute, enrichedSubjects);
+    pushRoute(nextRoute, url);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigateFlashcards = () => {
+    const nextView: ViewMode = { type: 'flashcards' };
+    setView(nextView);
+    setActiveMaterial(null);
+    setIsPdfViewerOpen(false);
+    setIsSearchModalOpen(false);
+    setIsAdminPortalOpen(false);
+
+    const nextRoute: AppRouteState = {
+      view: nextView,
+      materialId: null,
+      isPdfViewerOpen: false,
+      isSearchOpen: false,
+      isAdminOpen: false,
+      internalStep: (window.history.state?.internalStep || 0) + 1,
+    };
+    const url = buildUrlFromRouteState(nextRoute, enrichedSubjects);
+    pushRoute(nextRoute, url);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleHeroSearchSubmit = (query: string) => {
     setSearchModalInitialQuery(query);
     setIsSearchModalOpen(true);
@@ -653,6 +697,12 @@ export default function App() {
       const catTitle = view.category === 'important-questions' ? 'Important Questions' : view.category === 'pyqs' ? 'PYQs' : view.category === 'lab-manuals' ? 'Lab Manuals' : 'Notes';
       return `Category: ${catTitle}`;
     }
+    if (view.type === 'quiz') {
+      return 'AI Quiz Generator';
+    }
+    if (view.type === 'flashcards') {
+      return 'Flashcards';
+    }
     if (view.type === 'search') {
       return `Search: "${view.query}"`;
     }
@@ -667,6 +717,8 @@ export default function App() {
         onNavigateHome={handleNavigateHome}
         onNavigateSubjects={handleNavigateSubjects}
         onNavigateCategory={handleSelectCategory}
+        onNavigateQuiz={handleNavigateQuiz}
+        onNavigateFlashcards={handleNavigateFlashcards}
         onOpenSearch={() => {
           setSearchModalInitialQuery('');
           setIsSearchModalOpen(true);
@@ -796,6 +848,21 @@ export default function App() {
             onOpenContextModal={() => setIsContextModalOpen(true)}
           />
         )}
+
+        {view.type === 'quiz' && (
+          <QuizGeneratorPage
+            context={context}
+            initialSubjects={enrichedSubjects}
+            initialMaterials={materials}
+            onBack={handleBackFromCategory}
+            onViewMaterial={handleViewMaterial}
+            onNotify={addToast}
+          />
+        )}
+
+        {view.type === 'flashcards' && (
+          <FlashcardsPage onBack={handleBackFromCategory} />
+        )}
       </main>
 
       {/* Global Footer */}
@@ -803,6 +870,8 @@ export default function App() {
         onNavigateHome={handleNavigateHome}
         onNavigateSubjects={handleNavigateSubjects}
         onNavigateCategory={handleSelectCategory}
+        onNavigateQuiz={handleNavigateQuiz}
+        onNavigateFlashcards={handleNavigateFlashcards}
         onSelectSubject={(id) => handleSelectSubject(id)}
       />
 

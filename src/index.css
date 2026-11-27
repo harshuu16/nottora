@@ -601,3 +601,203 @@ html.dark,
     color: var(--text-main);
   }
 }
+
+/* =========================================================================
+   NOTTORA 3D FLASHCARDS (Scoped black-and-orange interactive card system)
+   ========================================================================= */
+
+.nottora-fc-scene {
+  perspective: 1400px;
+  -webkit-perspective: 1400px;
+}
+
+.nottora-fc-tilt {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateX(var(--fc-rx, 0deg)) rotateY(var(--fc-ry, 0deg));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.nottora-fc-tilt.is-tilting {
+  transition: transform 85ms ease-out;
+}
+
+.nottora-fc-flipper {
+  position: relative;
+  width: 100%;
+  min-height: 350px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (min-width: 640px) {
+  .nottora-fc-flipper {
+    min-height: 410px;
+  }
+}
+
+.nottora-fc-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.nottora-fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.nottora-fc-front {
+  background: linear-gradient(155deg, #1b1a19 0%, #131211 55%, #0d0d0d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 24px 56px -14px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(194, 65, 12, 0.16),
+    0 14px 40px -14px rgba(194, 65, 12, 0.24);
+  transition: border-color 220ms ease, box-shadow 260ms ease;
+}
+
+.nottora-fc-scene:hover .nottora-fc-front,
+.nottora-fc-scene:focus-visible .nottora-fc-front {
+  border-color: rgba(234, 88, 12, 0.42);
+  box-shadow:
+    0 28px 64px -14px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(234, 88, 12, 0.28),
+    0 18px 48px -10px rgba(234, 88, 12, 0.32);
+}
+
+.nottora-fc-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, #1f1712 0%, #141211 52%, #0e0d0c 100%);
+  border: 1px solid rgba(234, 88, 12, 0.38);
+  box-shadow:
+    0 26px 60px -14px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(234, 88, 12, 0.24),
+    0 18px 48px -12px rgba(194, 65, 12, 0.34);
+}
+
+.nottora-fc-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--fc-sheen-opacity, 0);
+  background: radial-gradient(
+    420px circle at var(--fc-mx, 50%) var(--fc-my, 50%),
+    rgba(234, 88, 12, 0.14),
+    rgba(194, 65, 12, 0.04) 40%,
+    transparent 70%
+  );
+  transition: opacity 260ms ease;
+}
+
+.nottora-fc-edge-glow {
+  position: absolute;
+  inset: -1px;
+  border-radius: 1.5rem;
+  pointer-events: none;
+  background: radial-gradient(
+    75% 45% at 50% 0%,
+    rgba(234, 88, 12, 0.16),
+    transparent 70%
+  );
+}
+
+.nottora-fc-progress-fill {
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--fc-progress, 0.1));
+  background: linear-gradient(90deg, #c2410c 0%, #ea580c 100%);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.nottora-fc-nav-btn {
+  background-color: #161514;
+  border: 1px solid #2b2927;
+  color: #f5f5f5;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 120ms ease;
+}
+
+.nottora-fc-nav-btn:hover:not(:disabled) {
+  background-color: #201e1c;
+  border-color: rgba(234, 88, 12, 0.5);
+  color: #ffffff;
+}
+
+.nottora-fc-nav-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.nottora-fc-nav-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.nottora-fc-flip-btn {
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+  border: 1px solid rgba(251, 146, 60, 0.35);
+  color: #ffffff;
+  box-shadow: 0 8px 24px -8px rgba(194, 65, 12, 0.55);
+  transition: filter 180ms ease, transform 120ms ease, box-shadow 200ms ease;
+}
+
+.nottora-fc-flip-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 28px -6px rgba(234, 88, 12, 0.65);
+}
+
+.nottora-fc-flip-btn:active {
+  transform: scale(0.98);
+}
+
+.nottora-fc-progress-track {
+  background-color: #e7e2d7;
+}
+
+html.dark .nottora-fc-progress-track,
+[data-theme="dark"] .nottora-fc-progress-track {
+  background-color: #242220;
+}
+
+.nottora-fc-dot-idle {
+  background-color: #d6cfc3;
+}
+
+.nottora-fc-dot-idle:hover {
+  background-color: #a8a29e;
+}
+
+html.dark .nottora-fc-dot-idle,
+[data-theme="dark"] .nottora-fc-dot-idle {
+  background-color: #34312e;
+}
+
+html.dark .nottora-fc-dot-idle:hover,
+[data-theme="dark"] .nottora-fc-dot-idle:hover {
+  background-color: #57534e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nottora-fc-tilt,
+  .nottora-fc-tilt.is-tilting {
+    transform: none !important;
+    transition: none !important;
+  }
+  .nottora-fc-flipper {
+    transition-duration: 150ms !important;
+  }
+  .nottora-fc-progress-fill {
+    transition: none !important;
+  }
+}
+

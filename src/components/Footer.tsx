@@ -5,6 +5,8 @@ interface FooterProps {
   onNavigateHome: () => void;
   onNavigateSubjects: () => void;
   onNavigateCategory: (category: MaterialCategory) => void;
+  onNavigateQuiz: () => void;
+  onNavigateFlashcards: () => void;
   onSelectSubject: (subjectId: string) => void;
 }
 
@@ -12,6 +14,8 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateHome,
   onNavigateSubjects,
   onNavigateCategory,
+  onNavigateQuiz,
+  onNavigateFlashcards,
   onSelectSubject,
 }) => {
   return (
@@ -119,6 +123,34 @@ export const Footer: React.FC<FooterProps> = ({
                     className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
                   >
                     Lab Manuals
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/quiz"
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                        e.preventDefault();
+                        onNavigateQuiz();
+                      }
+                    }}
+                    className="text-[#C2410C] font-semibold hover:underline transition-colors cursor-pointer text-left block"
+                  >
+                    AI Quiz Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/flashcards"
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                        e.preventDefault();
+                        onNavigateFlashcards();
+                      }
+                    }}
+                    className="text-[#C2410C] font-semibold hover:underline transition-colors cursor-pointer text-left block"
+                  >
+                    Flashcards
                   </a>
                 </li>
               </ul>

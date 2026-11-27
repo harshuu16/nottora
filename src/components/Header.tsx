@@ -6,7 +6,9 @@ import {
   ChevronDown,
   Sun,
   Moon,
-  AlertTriangle
+  AlertTriangle,
+  Sparkles,
+  Layers
 } from 'lucide-react';
 import { AcademicContext, MaterialCategory } from '../types';
 import { ACADEMIC_SESSION_DISPLAY } from '../data/academicData';
@@ -17,6 +19,8 @@ interface HeaderProps {
   onNavigateHome: () => void;
   onNavigateSubjects: () => void;
   onNavigateCategory: (category: MaterialCategory) => void;
+  onNavigateQuiz: () => void;
+  onNavigateFlashcards: () => void;
   onOpenSearch?: () => void;
   onOpenBookmarks: () => void;
   onOpenReportProblem: () => void;
@@ -29,6 +33,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateHome,
   onNavigateSubjects,
   onNavigateCategory,
+  onNavigateQuiz,
+  onNavigateFlashcards,
   onOpenBookmarks,
   onOpenReportProblem,
   onOpenContextModal,
@@ -81,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Center: Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-[#57534E]">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-sm font-medium text-[#57534E]">
           <a
             id="nav-home"
             href="/"
@@ -91,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateHome();
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Home
           </a>
@@ -104,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateSubjects();
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Subjects
           </a>
@@ -117,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateCategory('notes');
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Notes
           </a>
@@ -130,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateCategory('important-questions');
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Important Questions
           </a>
@@ -143,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateCategory('pyqs');
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             PYQs
           </a>
@@ -156,9 +162,37 @@ export const Header: React.FC<HeaderProps> = ({
                 onNavigateCategory('lab-manuals');
               }
             }}
-            className="px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
+            className="px-2.5 xl:px-3 py-1.5 rounded-lg hover:text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Lab Manuals
+          </a>
+          <a
+            id="nav-ai-quiz"
+            href="/quiz"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                e.preventDefault();
+                onNavigateQuiz();
+              }
+            }}
+            className="px-2.5 lg:px-3 py-1.5 rounded-lg text-[#C2410C] hover:bg-[#FFF7ED] transition-colors cursor-pointer inline-flex items-center gap-1 font-semibold whitespace-nowrap shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI Quiz</span>
+          </a>
+          <a
+            id="nav-flashcards"
+            href="/flashcards"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                e.preventDefault();
+                onNavigateFlashcards();
+              }
+            }}
+            className="px-2.5 lg:px-3 py-1.5 rounded-lg text-[#C2410C] hover:bg-[#FFF7ED] transition-colors cursor-pointer inline-flex items-center gap-1 font-semibold whitespace-nowrap shrink-0"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Flashcards</span>
           </a>
         </nav>
 
@@ -215,7 +249,7 @@ export const Header: React.FC<HeaderProps> = ({
             id="mobile-menu-btn"
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl text-[#57534E] hover:text-[#1C1917] hover:bg-[#F5F2EB] border border-[#E5E0D5] transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-xl text-[#57534E] hover:text-[#1C1917] hover:bg-[#F5F2EB] border border-[#E5E0D5] transition-colors cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -225,7 +259,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile Menu Drawer */}
       {isMobileMenuOpen && (
-        <div id="mobile-menu" className="md:hidden border-b border-[#EAE5DA] bg-[#FAF8F5] px-4 pt-3 pb-5 shadow-lg animate-in slide-in-from-top-2">
+        <div id="mobile-menu" className="lg:hidden border-b border-[#EAE5DA] bg-[#FAF8F5] px-4 pt-3 pb-5 shadow-lg animate-in slide-in-from-top-2">
           {/* Academic Context Mobile Row */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-[#F2EDE2] border border-[#E2DDD0] mb-3">
             <div>
@@ -317,6 +351,32 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#44403C] hover:bg-[#EFEAE0] cursor-pointer block"
             >
               Lab Manuals
+            </a>
+            <a
+              href="/quiz"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                  e.preventDefault();
+                  handleNav(onNavigateQuiz);
+                }
+              }}
+              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#C2410C] hover:bg-[#EFEAE0] flex items-center gap-2 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>AI Quiz Generator</span>
+            </a>
+            <a
+              href="/flashcards"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                  e.preventDefault();
+                  handleNav(onNavigateFlashcards);
+                }
+              }}
+              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#C2410C] hover:bg-[#EFEAE0] flex items-center gap-2 cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              <span>Flashcards</span>
             </a>
             <button
               type="button"
