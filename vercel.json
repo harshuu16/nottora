@@ -56,7 +56,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!sitemap\\.xml|robots\\.txt|site\\.webmanifest|favicon|apple-touch-icon|api/|assets/).*)",
+      "source": "/((?!sitemap\\.xml|robots\\.txt|site\\.webmanifest|favicon|apple-touch-icon|api/|_vercel/|assets/).*)",
       "destination": "/index.html"
     }
   ]
