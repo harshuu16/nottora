@@ -116,7 +116,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       >
         <div
           id="pdf-viewer-container"
-          className="bg-[#FFFFFF] w-full max-w-6xl mx-auto rounded-2xl border border-[#E5E0D5] shadow-2xl overflow-hidden flex flex-col flex-1 max-h-[96vh] animate-in zoom-in-95 duration-150"
+          className="bg-[#FFFFFF] w-full max-w-6xl mx-auto rounded-2xl border border-[#E5E0D5] shadow-2xl overflow-hidden flex flex-col flex-1 max-h-[96vh] animate-in zoom-in-95 duration-150 select-text"
         >
           {/* PDF Viewer Top Bar */}
           <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3 shrink-0">
@@ -168,7 +168,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
           </div>
 
           {/* PDF.js HTML5 Canvas Document Viewer (100% Client-Side, No Iframe, No External Navigation) */}
-          <div className="flex-1 bg-[#1C2128] relative flex flex-col min-h-[450px] overflow-hidden">
+          <div className="flex-1 bg-[#1C2128] relative flex flex-col min-h-[450px] overflow-hidden select-text">
             {isLoadingUrl ? (
               <div className="text-center p-8 text-[#FAF8F5] my-auto">
                 <div className="w-9 h-9 border-3 border-[#FED7AA] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -208,7 +208,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     >
       <div
         id="material-modal-content"
-        className="bg-[#FFFFFF] w-full max-w-3xl rounded-2xl border border-[#E5E0D5] shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+        className="bg-[#FFFFFF] w-full max-w-3xl rounded-2xl border border-[#E5E0D5] shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150 select-text"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Header Bar */}

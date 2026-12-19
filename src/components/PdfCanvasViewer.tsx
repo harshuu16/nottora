@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import 'pdfjs-dist/web/pdf_viewer.css';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -159,7 +160,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   // DOM & PDF references
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
+  const textLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const activeRenderTasksRef = useRef<Map<number, ActiveTaskInfo>>(new Map());
+  const activeTextTasksRef = useRef<Map<number, pdfjsLib.TextLayer>>(new Map());
   const canvasRenderTasksRef = useRef<WeakMap<HTMLCanvasElement, ActiveTaskInfo>>(new WeakMap());
   const renderedPagesRef = useRef<Set<number>>(new Set());
   const renderedPageScalesRef = useRef<Map<number, number>>(new Map());
@@ -189,7 +192,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     }
   }, [materialId, filePath, url]);
 
-  // Cancel any active render tasks and return a promise settling when all tasks have settled
+  // Cancel any active render and text-layer tasks and return a promise settling when all tasks have settled
   const cancelActiveRenderTasks = useCallback(() => {
     const settlePromises: Promise<any>[] = [];
     activeRenderTasksRef.current.forEach(({ task, promise }) => {
@@ -201,6 +204,16 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       settlePromises.push(promise.catch(() => {}));
     });
     activeRenderTasksRef.current.clear();
+
+    activeTextTasksRef.current.forEach((textTask) => {
+      try {
+        textTask.cancel();
+      } catch {
+        // ignore cancellation error
+      }
+    });
+    activeTextTasksRef.current.clear();
+
     inProgressPageScalesRef.current.clear();
     return Promise.all(settlePromises);
   }, []);
@@ -262,8 +275,18 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       }
 
       let renderTask: any = null;
+      let textTask: pdfjsLib.TextLayer | null = null;
 
       try {
+        // Cancel any previous text-layer task on this page before re-rendering
+        const existingTextTask = activeTextTasksRef.current.get(pageNumber);
+        if (existingTextTask) {
+          try {
+            existingTextTask.cancel();
+          } catch {}
+          activeTextTasksRef.current.delete(pageNumber);
+        }
+
         const page = await doc.getPage(pageNumber);
         if (
           !isMountedRef.current ||
@@ -348,6 +371,45 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
         renderedPagesRef.current.add(pageNumber);
         renderedPageScalesRef.current.set(pageNumber, scale);
+
+        // Render aligned selectable PDF.js TextLayer over the canvas
+        const textLayerEl = textLayerRefs.current.get(pageNumber);
+        if (textLayerEl && typeof pdfjsLib.TextLayer === 'function') {
+          try {
+            textLayerEl.replaceChildren();
+            textLayerEl.style.setProperty('--total-scale-factor', String(viewport.scale));
+            textLayerEl.style.setProperty('--scale-round-x', '1px');
+            textLayerEl.style.setProperty('--scale-round-y', '1px');
+
+            textTask = new pdfjsLib.TextLayer({
+              textContentSource: page.streamTextContent({ includeMarkedContent: true }),
+              container: textLayerEl,
+              viewport,
+            });
+            activeTextTasksRef.current.set(pageNumber, textTask);
+            await textTask.render();
+          } catch (textErr: any) {
+            const isTextCancelled =
+              textErr?.name === 'AbortException' ||
+              textErr?.name === 'AbortError' ||
+              textErr?.message?.includes('cancelled');
+            if (!isTextCancelled) {
+              console.warn(`[PdfCanvasViewer] TextLayer notice on page ${pageNumber}:`, textErr);
+            }
+          } finally {
+            if (activeTextTasksRef.current.get(pageNumber) === textTask) {
+              activeTextTasksRef.current.delete(pageNumber);
+            }
+          }
+        }
+
+        if (
+          !isMountedRef.current ||
+          pdfDocRef.current !== doc ||
+          pageRenderOpIdsRef.current.get(pageNumber) !== renderOpId
+        ) {
+          return;
+        }
 
         if (pageNumber === 1) {
           const totalFirstPage = performance.now() - loadStartTimeRef.current;
@@ -905,9 +967,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   }, [getCacheKey, onRefreshSignedUrl, loadDocument, cancelActiveRenderTasks]);
 
   return (
-    <div className={`flex flex-col h-full w-full bg-[#1F2428] text-white relative select-none ${className}`}>
+    <div className={`flex flex-col h-full w-full bg-[#1F2428] text-white relative select-text ${className}`}>
       {/* Viewer Toolbar */}
-      <div className="bg-[#2D333B] border-b border-[#444C56] px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0 z-10 text-xs shadow-xs">
+      <div className="bg-[#2D333B] border-b border-[#444C56] px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0 z-10 text-xs shadow-xs select-none">
         {/* Page navigation controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
@@ -1024,7 +1086,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       <div
         ref={containerRef}
         onScroll={handleContainerScroll}
-        className="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-6 flex flex-col items-center bg-[#1C2128]"
+        className="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-6 flex flex-col items-center bg-[#1C2128] select-text"
         tabIndex={0}
       >
         {/* Loading Spinner & Accurate Status Display */}
@@ -1086,30 +1148,42 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
                 {/* Canvas Container with calculated aspect-ratio minHeight to prevent layout shift */}
                 <div 
-                  className="bg-white rounded-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] overflow-hidden border border-[#444C56]/50 flex items-center justify-center min-w-[280px]"
+                  className="bg-white rounded-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] overflow-hidden border border-[#444C56]/50 flex items-center justify-center min-w-[280px] select-text"
                   style={{
                     minHeight: `min(700px, calc((100vw - 48px) * ${aspectRatio}))`,
                   }}
                 >
-                  <canvas
-                    id={`pdf-canvas-page-${pageNum}`}
-                    ref={(el) => {
-                      if (el) {
-                        canvasRefs.current.set(pageNum, el);
-                        if (
-                          pageNum === 1 &&
-                          pdfDocRef.current &&
-                          !renderedPagesRef.current.has(1) &&
-                          !inProgressPageScalesRef.current.has(1)
-                        ) {
-                          renderPage(1, el);
+                  <div className="relative select-text leading-none">
+                    <canvas
+                      id={`pdf-canvas-page-${pageNum}`}
+                      ref={(el) => {
+                        if (el) {
+                          canvasRefs.current.set(pageNum, el);
+                          if (
+                            pageNum === 1 &&
+                            pdfDocRef.current &&
+                            !renderedPagesRef.current.has(1) &&
+                            !inProgressPageScalesRef.current.has(1)
+                          ) {
+                            renderPage(1, el);
+                          }
+                        } else {
+                          canvasRefs.current.delete(pageNum);
                         }
-                      } else {
-                        canvasRefs.current.delete(pageNum);
-                      }
-                    }}
-                    className="block"
-                  />
+                      }}
+                      className="block"
+                    />
+                    <div
+                      ref={(el) => {
+                        if (el) {
+                          textLayerRefs.current.set(pageNum, el);
+                        } else {
+                          textLayerRefs.current.delete(pageNum);
+                        }
+                      }}
+                      className="textLayer nottora-pdf-text-layer"
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -1121,19 +1195,32 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
               Page {currentPage} of {numPages}
             </div>
 
-            <div className="bg-white rounded-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] overflow-hidden border border-[#444C56]/50">
-              <canvas
-                key={`pdf-canvas-single-${currentPage}`}
-                id={`pdf-canvas-single-${currentPage}`}
-                ref={(el) => {
-                  if (el) {
-                    canvasRefs.current.set(currentPage, el);
-                  } else {
-                    canvasRefs.current.delete(currentPage);
-                  }
-                }}
-                className="block"
-              />
+            <div className="bg-white rounded-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] overflow-hidden border border-[#444C56]/50 select-text">
+              <div className="relative select-text leading-none">
+                <canvas
+                  key={`pdf-canvas-single-${currentPage}`}
+                  id={`pdf-canvas-single-${currentPage}`}
+                  ref={(el) => {
+                    if (el) {
+                      canvasRefs.current.set(currentPage, el);
+                    } else {
+                      canvasRefs.current.delete(currentPage);
+                    }
+                  }}
+                  className="block"
+                />
+                <div
+                  key={`pdf-textlayer-single-${currentPage}`}
+                  ref={(el) => {
+                    if (el) {
+                      textLayerRefs.current.set(currentPage, el);
+                    } else {
+                      textLayerRefs.current.delete(currentPage);
+                    }
+                  }}
+                  className="textLayer nottora-pdf-text-layer"
+                />
+              </div>
             </div>
           </div>
         )}

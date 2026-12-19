@@ -801,3 +801,46 @@ html.dark .nottora-fc-dot-idle:hover,
   }
 }
 
+/* =========================================================================
+   PDF.JS SELECTABLE TEXT LAYER OVERLAY (Desktop Ctrl+C & Mobile Long-Press)
+   ========================================================================= */
+.nottora-pdf-text-layer.textLayer {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -webkit-touch-callout: default;
+  pointer-events: auto !important;
+  z-index: 2;
+}
+
+.nottora-pdf-text-layer.textLayer :is(span, br) {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  pointer-events: auto !important;
+  cursor: text;
+}
+
+.nottora-pdf-text-layer.textLayer ::selection,
+html.dark .nottora-pdf-text-layer.textLayer ::selection,
+[data-theme="dark"] .nottora-pdf-text-layer.textLayer ::selection {
+  background: rgba(59, 130, 246, 0.3) !important;
+  color: transparent !important;
+}
+
+.nottora-pdf-text-layer.textLayer ::-moz-selection,
+html.dark .nottora-pdf-text-layer.textLayer ::-moz-selection,
+[data-theme="dark"] .nottora-pdf-text-layer.textLayer ::-moz-selection {
+  background: rgba(59, 130, 246, 0.3) !important;
+  color: transparent !important;
+}
+
+.nottora-pdf-text-layer.textLayer br::selection,
+html.dark .nottora-pdf-text-layer.textLayer br::selection,
+[data-theme="dark"] .nottora-pdf-text-layer.textLayer br::selection,
+.nottora-pdf-text-layer.textLayer br::-moz-selection,
+html.dark .nottora-pdf-text-layer.textLayer br::-moz-selection,
+[data-theme="dark"] .nottora-pdf-text-layer.textLayer br::-moz-selection {
+  background: transparent !important;
+}
+
