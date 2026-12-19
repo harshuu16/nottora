@@ -145,6 +145,28 @@ function isValidCachedPdfDocument(doc: any): doc is CachedPdfDocument {
   if (doc.version !== 1 || typeof doc.cacheKey !== 'string' || !CACHE_KEY_REGEX.test(doc.cacheKey)) {
     return false;
   }
+  if (typeof doc.materialId !== 'string' || doc.materialId.trim().length === 0 || doc.materialId.length > 120) {
+    return false;
+  }
+  if (
+    typeof doc.totalPages !== 'number' ||
+    !Number.isFinite(doc.totalPages) ||
+    doc.totalPages < 1 ||
+    doc.totalPages > 2000
+  ) {
+    return false;
+  }
+  if (
+    typeof doc.analyzedPages !== 'number' ||
+    !Number.isFinite(doc.analyzedPages) ||
+    doc.analyzedPages < 1 ||
+    doc.analyzedPages > doc.totalPages
+  ) {
+    return false;
+  }
+  if (typeof doc.extractedAt !== 'string' || Number.isNaN(Date.parse(doc.extractedAt))) {
+    return false;
+  }
   if (!Array.isArray(doc.chunks) || doc.chunks.length === 0 || doc.chunks.length > 200) {
     return false;
   }
@@ -153,6 +175,8 @@ function isValidCachedPdfDocument(doc: any): doc is CachedPdfDocument {
       c &&
       typeof c === 'object' &&
       typeof c.pageNumber === 'number' &&
+      Number.isInteger(c.pageNumber) &&
+      c.pageNumber >= 1 &&
       typeof c.text === 'string' &&
       c.text.length <= 20_000
   );
@@ -201,6 +225,7 @@ async function writeSupabasePdfCache(cacheKey: string, doc: CachedPdfDocument): 
       const msg = String(error.message || '').toLowerCase();
       if (msg.includes('mime') || msg.includes('policy') || msg.includes('unauthorized') || msg.includes('forbidden')) {
         supabaseStorageCacheWritable = false;
+        console.warn(`[PDF Cache] Disabled Supabase Storage JSON cache writes (${error.message}). Configure a dedicated bucket or allow application/json if persistent shared caching is desired.`);
       }
       return false;
     }
@@ -348,6 +373,37 @@ let primaryBusyCooldownUntil = 0;
 
 // In-flight deduplication map: concurrent identical requests share one Gemini execution
 const inFlightQuizRequests = new Map<string, Promise<QuizSuccessPayload>>();
+
+// Lightweight per-IP sliding-window rate limiter (defense-in-depth for API quota protection)
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const ipRequestTimestamps = new Map<string, number[]>();
+
+function isRateLimitedByIp(clientIp?: string): boolean {
+  const ip = (clientIp || '').trim();
+  if (!ip) return false;
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  const recent = (ipRequestTimestamps.get(ip) || []).filter((ts) => ts > cutoff);
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    ipRequestTimestamps.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipRequestTimestamps.set(ip, recent);
+  if (ipRequestTimestamps.size > 500) {
+    for (const [k, list] of ipRequestTimestamps.entries()) {
+      const alive = list.filter((ts) => ts > cutoff);
+      if (alive.length === 0) ipRequestTimestamps.delete(k);
+      else ipRequestTimestamps.set(k, alive);
+    }
+  }
+  return false;
+}
+
+const MAX_SERVER_PDF_BASE64_CHARS = 6 * 1024 * 1024; // ~4.5 MB raw PDF
+const MAX_SERVER_PAGE_IMAGES = 6;
+const MAX_SERVER_SINGLE_IMAGE_CHARS = 1_000_000; // ~750 KB JPEG per page
 
 export function parseRequestBody(rawBody: any): Record<string, any> {
   if (!rawBody) return {};
@@ -773,8 +829,19 @@ function buildRequestDedupeKey(
   return hash.digest('hex');
 }
 
-export async function handleQuizGenerate(rawBody: any): Promise<HandlerResponse> {
+export async function handleQuizGenerate(rawBody: any, clientIp?: string): Promise<HandlerResponse> {
   try {
+    if (isRateLimitedByIp(clientIp)) {
+      return {
+        status: 429,
+        body: {
+          error: 'Too many quiz generation requests. Please wait a minute before trying again.',
+          code: 'RATE_LIMITED',
+          retryable: true,
+        },
+      };
+    }
+
     const body = parseRequestBody(rawBody) as QuizGenerateBody;
 
     const mode =
@@ -809,6 +876,33 @@ export async function handleQuizGenerate(rawBody: any): Promise<HandlerResponse>
           error:
             'No readable PDF content was received. Please ensure the selected PDF is accessible and contains legible text or scanned pages.',
           code: 'INVALID_INPUT',
+          retryable: false,
+        },
+      };
+    }
+
+    if (hasPdfBase64 && body.pdfBase64 && body.pdfBase64.length > MAX_SERVER_PDF_BASE64_CHARS) {
+      return {
+        status: 413,
+        body: {
+          error: 'The selected PDF payload is too large for inline processing. Please use a smaller PDF note.',
+          code: 'PAYLOAD_TOO_LARGE',
+          retryable: false,
+        },
+      };
+    }
+
+    if (
+      hasPageImages &&
+      body.pageImages &&
+      (body.pageImages.length > MAX_SERVER_PAGE_IMAGES ||
+        body.pageImages.some((img) => img.length > MAX_SERVER_SINGLE_IMAGE_CHARS))
+    ) {
+      return {
+        status: 413,
+        body: {
+          error: 'The scanned page images exceed the maximum supported size. Please try a smaller PDF note.',
+          code: 'PAYLOAD_TOO_LARGE',
           retryable: false,
         },
       };

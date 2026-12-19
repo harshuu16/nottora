@@ -62,6 +62,22 @@ export async function generateSitemap(): Promise<void> {
     priority: '1.0',
   });
 
+  // 1b. Core Study Tool Pages
+  urls.push(
+    {
+      loc: `${BASE_URL}/quiz`,
+      lastmod: TODAY,
+      changefreq: 'weekly',
+      priority: '0.8',
+    },
+    {
+      loc: `${BASE_URL}/flashcards`,
+      lastmod: TODAY,
+      changefreq: 'weekly',
+      priority: '0.8',
+    }
+  );
+
   // 2. Canonical Category Pages (only standard indexable categories)
   const validCategoryIds = ['notes', 'important-questions', 'pyqs', 'lab-manuals'];
   for (const cat of CATEGORIES) {

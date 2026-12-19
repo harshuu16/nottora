@@ -219,9 +219,13 @@ export default function App() {
     };
   }, [syncStateFromLocation]);
 
-  // Initial sync on mount
+  // Initial URL sync on mount only (avoid resetting open modals on background data refreshes)
+  const hasSyncedInitialRouteRef = React.useRef(false);
   useEffect(() => {
-    syncStateFromLocation(true);
+    if (!hasSyncedInitialRouteRef.current) {
+      hasSyncedInitialRouteRef.current = true;
+      syncStateFromLocation(true);
+    }
   }, [syncStateFromLocation]);
 
   // When materials change (e.g. loaded from Supabase), ensure activeMaterial resolves if in route
@@ -262,7 +266,13 @@ export default function App() {
       } else if (isCtrlOrMeta && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchModalOpen(true);
-      } else if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+      } else if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT' &&
+        !(document.activeElement as HTMLElement | null)?.isContentEditable
+      ) {
         e.preventDefault();
         setIsSearchModalOpen(true);
       }

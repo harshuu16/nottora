@@ -219,11 +219,13 @@ export async function adminUploadMaterial(
     const cleanId = (resolvedSubjectId || '').toLowerCase().trim();
     const cleanSlug = (resolvedSubjectSlug || '').toLowerCase().trim();
 
-    // Query DB by slug or name directly
+    // Query DB by slug or name directly (sanitized for PostgREST filter syntax)
+    const safeSlugOrId = (cleanSlug || cleanId).replace(/[,()*%\\]/g, '').trim();
+    const safeId = cleanId.replace(/[,()*%\\]/g, '').trim();
     const { data: foundByQuery } = await client
       .from('subjects')
       .select('id, slug, code, name')
-      .or(`slug.eq.${cleanSlug || cleanId},slug.eq.${cleanId},name.ilike.${cleanSlug || cleanId}`)
+      .or(`slug.eq.${safeSlugOrId},slug.eq.${safeId},name.ilike.${safeSlugOrId}`)
       .maybeSingle();
 
     if (foundByQuery && isValidUuid(foundByQuery.id)) {
@@ -415,16 +417,7 @@ export async function adminDeleteMaterial(
     pathToDelete = item?.file_path;
   }
 
-  // 2. Delete storage file from private bucket if present
-  if (pathToDelete) {
-    try {
-      await client.storage.from(MATERIALS_STORAGE_BUCKET).remove([pathToDelete]);
-    } catch (err) {
-      console.warn('[adminDeleteMaterial Storage Warning]', err);
-    }
-  }
-
-  // 3. Delete database record
+  // 2. Delete database record FIRST so a DB error never orphans a broken row pointing to a deleted file
   const { error } = await client
     .from('materials')
     .delete()
@@ -433,6 +426,15 @@ export async function adminDeleteMaterial(
   if (error) {
     console.error('[adminDeleteMaterial Database Error]', error);
     throw new Error(error.message);
+  }
+
+  // 3. Best-effort cleanup of storage file from private bucket
+  if (pathToDelete) {
+    try {
+      await client.storage.from(MATERIALS_STORAGE_BUCKET).remove([pathToDelete]);
+    } catch (err) {
+      console.warn('[adminDeleteMaterial Storage Warning]', err);
+    }
   }
 }
 

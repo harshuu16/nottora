@@ -68,11 +68,13 @@ const SEMESTER_OPTIONS: SemesterOption[] = [
 ];
 
 function isPdfMaterial(mat: Material): boolean {
-  return (
-    mat.fileType === 'pdf' ||
-    (typeof mat.fileName === 'string' && mat.fileName.toLowerCase().endsWith('.pdf')) ||
-    (typeof mat.fileUrl === 'string' && mat.fileUrl.toLowerCase().includes('.pdf'))
-  );
+  if (mat.fileType === 'pdf') return true;
+  if (typeof mat.fileName === 'string' && mat.fileName.toLowerCase().endsWith('.pdf')) return true;
+  if (typeof mat.fileUrl === 'string') {
+    const cleanPath = mat.fileUrl.split('?')[0].split('#')[0].toLowerCase();
+    return cleanPath.endsWith('.pdf');
+  }
+  return false;
 }
 
 function getCategoryLabel(cat: Material['category']): string {
