@@ -84,6 +84,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       return;
     }
 
+    let cancelled = false;
     setIsLoading(true);
     setSearchError(null);
 
@@ -91,21 +92,27 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       if (isSupabaseConfigured()) {
         try {
           const results = await searchMaterialsDb(trimmed, selectedCat, undefined, context);
+          if (cancelled) return;
           setDbMaterials(results);
           setIsLoading(false);
         } catch (err: any) {
+          if (cancelled) return;
           console.error('[Search Query Error]', err);
           setSearchError('Unable to query materials database. Please try again.');
           setIsLoading(false);
         }
       } else {
         // Local in-memory search
+        if (cancelled) return;
         setIsLoading(false);
         setDbMaterials(null); // falls back to local filter below
       }
     }, 180);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [query, selectedCat, context]);
 
   // Matching subjects calculation
@@ -160,7 +167,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     setIsLoading(true);
     const trimmed = query.trim();
     if (trimmed && isSupabaseConfigured()) {
-      searchMaterialsDb(trimmed, selectedCat)
+      searchMaterialsDb(trimmed, selectedCat, undefined, context)
         .then((res) => {
           setDbMaterials(res);
           setIsLoading(false);

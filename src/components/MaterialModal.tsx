@@ -102,8 +102,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      // Clipboard API unavailable or permission denied
     });
   };
 

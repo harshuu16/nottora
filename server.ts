@@ -21,7 +21,7 @@ async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
 
-  app.use(express.json({ limit: '25mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'nottora-quiz-api', runtime: 'express' });
@@ -41,7 +41,14 @@ async function startServer() {
     req.setTimeout(OVERALL_TIME_CAP_MS + 15_000);
     res.setTimeout(OVERALL_TIME_CAP_MS + 15_000);
 
-    const result = await handleQuizGenerate(req.body);
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim()
+      : req.socket?.remoteAddress || '';
+
+    const result = await handleQuizGenerate(req.body, clientIp);
     res.status(result.status).json(result.body);
   });
 

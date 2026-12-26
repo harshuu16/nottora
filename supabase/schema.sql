@@ -64,9 +64,13 @@ CREATE TABLE IF NOT EXISTS public.subjects (
     description TEXT,
     credits INTEGER DEFAULT 3,
     icon_name TEXT DEFAULT 'BookOpen',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-    CONSTRAINT uq_subject_semester_code UNIQUE (semester_id, code)
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
+
+-- Enforce unique non-empty subject codes per semester (allows multiple uncoded subjects like DT / NSP)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_subject_semester_code
+    ON public.subjects (semester_id, code)
+    WHERE code <> '';
 
 -- 2.5 MATERIALS TABLE
 CREATE TABLE IF NOT EXISTS public.materials (
@@ -411,42 +415,42 @@ BEGIN
     -- 1. Communication Skills
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY507', 'Communication Skills', 'communication-skills', 2, 'MessagesSquare', 'Technical Writing, Business Correspondence, Phonetics & Presentation.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 2. Chemistry
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY101', 'Chemistry', 'chemistry', 4, 'Beaker', 'Water Technology, Fuels, Polymers, Corrosion & Nanomaterials.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 3. BEEE
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261CR104', 'BEEE', 'beee', 3, 'Zap', 'Basic Electrical & Electronics Engineering — DC/AC Circuits, Transformers & Diodes.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 4. Mathematics
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY103', 'Mathematics', 'mathematics', 4, 'Calculator', 'Calculus, Matrices, Vector Calculus & Differential Equations.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 5. MPWS
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY629', 'MPWS', 'mpws', 2, 'Wrench', 'Manufacturing Practices Workshop — Fitting, Carpentry, Foundry & Welding.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 6. C Programming
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY106', 'C Programming', 'c-programming', 3, 'Code2', 'Syntax, Control Flow, Functions, Pointers, Arrays & File Handling.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 7. Language Lab
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261FY526', 'Language Lab', 'language-lab', 2, 'Languages', 'Phonetics, Listening Comprehension, Accent Training & Conversational Practice.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
     -- 8. WPL
     INSERT INTO public.subjects (semester_id, code, name, slug, credits, icon_name, description)
     VALUES (v_semester_id, '261CR124', 'WPL', 'wpl', 2, 'Globe', 'Web Programming Lab — HTML5, CSS3, JavaScript Basics, Responsive Design & DOM.')
-    ON CONFLICT (semester_id, code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
+    ON CONFLICT (semester_id, code) WHERE code <> '' DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, credits = EXCLUDED.credits, icon_name = EXCLUDED.icon_name, description = EXCLUDED.description;
 
 END $$;
 
@@ -461,21 +465,29 @@ CREATE TABLE IF NOT EXISTS public.problem_reports (
     route TEXT,
     user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     email TEXT,
-    status TEXT NOT NULL DEFAULT 'open',
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved', 'closed')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
 CREATE INDEX IF NOT EXISTS idx_problem_reports_status ON public.problem_reports(status);
 CREATE INDEX IF NOT EXISTS idx_problem_reports_created_at ON public.problem_reports(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_problem_reports_user_id ON public.problem_reports(user_id);
 
 ALTER TABLE public.problem_reports ENABLE ROW LEVEL SECURITY;
 
--- Allow students (including anonymous visitors) to submit problem reports
+-- Allow students (including anonymous visitors) to submit problem reports (spoof-proof user_id)
 DROP POLICY IF EXISTS "Public can submit problem reports" ON public.problem_reports;
 CREATE POLICY "Public can submit problem reports"
     ON public.problem_reports FOR INSERT
-    TO public
-    WITH CHECK (true);
+    TO anon, authenticated
+    WITH CHECK (user_id IS NULL OR user_id = auth.uid());
+
+-- Authenticated users can view only their own submitted reports
+DROP POLICY IF EXISTS "Users can view own problem reports" ON public.problem_reports;
+CREATE POLICY "Users can view own problem reports"
+    ON public.problem_reports FOR SELECT
+    TO authenticated
+    USING (user_id IS NOT NULL AND auth.uid() = user_id);
 
 -- Admins can view and manage problem reports
 DROP POLICY IF EXISTS "Admin manage problem reports" ON public.problem_reports;

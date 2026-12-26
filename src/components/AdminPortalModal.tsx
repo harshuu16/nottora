@@ -166,21 +166,30 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    let cancelled = false;
     const loadHierarchy = async () => {
       try {
         const fetchedColleges = await fetchColleges();
+        if (cancelled) return;
         setColleges(fetchedColleges);
+        const targetCollegeId = selectedCollegeId || fetchedColleges[0]?.id || '';
         if (fetchedColleges.length > 0 && !selectedCollegeId) {
           setSelectedCollegeId(fetchedColleges[0].id);
         }
 
-        const fetchedBranches = await fetchBranches(fetchedColleges[0]?.id);
+        const fetchedBranches = await fetchBranches(targetCollegeId || undefined);
+        if (cancelled) return;
         setBranches(fetchedBranches);
-        if (fetchedBranches.length > 0 && !selectedBranchId) {
-          setSelectedBranchId(fetchedBranches[0].id);
+        const targetBranchId =
+          fetchedBranches.some((b) => b.id === selectedBranchId)
+            ? selectedBranchId
+            : fetchedBranches[0]?.id || '';
+        if (fetchedBranches.length > 0 && targetBranchId !== selectedBranchId) {
+          setSelectedBranchId(targetBranchId);
         }
 
-        const fetchedSemesters = await fetchSemesters(fetchedBranches[0]?.id);
+        const fetchedSemesters = await fetchSemesters(targetBranchId || undefined);
+        if (cancelled) return;
         setSemesters(fetchedSemesters);
       } catch (err) {
         console.warn('[Admin Hierarchy Load Error]', err);
@@ -188,6 +197,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     };
 
     loadHierarchy();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, selectedCollegeId, selectedBranchId]);
 
   // Load authoritative database subjects directly from Supabase to guarantee exact UUIDs
@@ -533,8 +545,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         setReports((prev) =>
           prev.map((r) => (r.id === reportId ? { ...r, status: nextStatus } : r))
         );
-      } else {
-        // Also update local copy if offline
+      } else if (String(reportId).startsWith('offline_')) {
+        // Offline-only reports live in localStorage
         try {
           const localSaved = JSON.parse(localStorage.getItem('nottora_problem_reports') || '[]');
           const updated = localSaved.map((r: any) =>
@@ -547,6 +559,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         } catch {
           // ignore
         }
+      } else {
+        alert(`Could not update report status: ${error.message}`);
       }
     } catch (err) {
       console.warn('[Update Report Status Error]', err);

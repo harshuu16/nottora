@@ -28,7 +28,12 @@ import {
 // Validate standard UUID strings (PostgreSQL uuid type)
 export function isValidUuid(val: unknown): boolean {
   if (typeof val !== 'string') return false;
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+}
+
+// Escape characters that break PostgREST filter syntax inside .or() expressions
+function sanitizePostgrestValue(val: string): string {
+  return val.replace(/[,()*%\\]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 // Clean and normalize environment variable values
@@ -39,10 +44,10 @@ function cleanEnvString(val: unknown): string {
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
     trimmed = trimmed.slice(1, -1).trim();
   }
-  // If the secret value contains a variable assignment (e.g., "VARIABLE_NAME=actual_key"), extract the actual key
-  if (trimmed.includes('=')) {
-    const parts = trimmed.split('=');
-    trimmed = parts.slice(1).join('=').trim();
+  // If the secret value contains a leading env assignment (e.g., "VARIABLE_NAME=actual_key"), extract the actual key
+  const envAssignMatch = trimmed.match(/^[A-Z][A-Z0-9_]*=(.+)$/);
+  if (envAssignMatch) {
+    trimmed = envAssignMatch[1].trim();
   }
   return trimmed;
 }
@@ -920,11 +925,6 @@ export async function fetchSubjects(hierarchy?: HierarchyFilter): Promise<Subjec
       return a.name.localeCompare(b.name);
     });
 
-    if (isCseYear1Sem1(hierarchy)) {
-      syncDesignThinkingSubject().catch(() => {});
-      syncNonSyllabusProjectSubject().catch(() => {});
-    }
-
     return mergedList;
   } catch (err) {
     console.error('[Supabase fetchSubjects Exception]', err);
@@ -1071,8 +1071,8 @@ export async function fetchMaterials(options?: {
       } else if (h.branchName || h.branch) {
         viewQuery = viewQuery.eq('branch_name', h.branchName || h.branch);
       }
-      if (h.collegeCode || h.collegeShort) {
-        // match college
+      if (h.collegeName || h.college) {
+        viewQuery = viewQuery.eq('college_name', h.collegeName || h.college);
       }
     }
 
@@ -1094,7 +1094,10 @@ export async function fetchMaterials(options?: {
         if (knownUuid && isValidUuid(knownUuid)) {
           viewQuery = viewQuery.eq('subject_id', knownUuid);
         } else {
-          viewQuery = viewQuery.or(`subject_code.eq.${options.subjectId},subject_slug.eq.${options.subjectId}`);
+          const safeSubjectId = sanitizePostgrestValue(options.subjectId);
+          if (safeSubjectId) {
+            viewQuery = viewQuery.or(`subject_code.eq.${safeSubjectId},subject_slug.eq.${safeSubjectId}`);
+          }
         }
       }
     }
@@ -1225,6 +1228,9 @@ export async function searchMaterialsDb(
       if (hierarchy.year !== undefined) {
         query = query.eq('year_number', hierarchy.year);
       }
+      if (hierarchy.collegeName || hierarchy.college) {
+        query = query.eq('college_name', hierarchy.collegeName || hierarchy.college);
+      }
       if (hierarchy.branchCode) {
         query = query.eq('branch_code', hierarchy.branchCode);
       }
@@ -1238,17 +1244,26 @@ export async function searchMaterialsDb(
       if (isValidUuid(subjectId)) {
         query = query.eq('subject_id', subjectId);
       } else {
-        query = query.or(`subject_code.eq.${subjectId},subject_slug.eq.${subjectId}`);
+        const safeSubjectId = sanitizePostgrestValue(subjectId);
+        if (safeSubjectId) {
+          query = query.or(`subject_code.eq.${safeSubjectId},subject_slug.eq.${safeSubjectId}`);
+        }
       }
     }
 
-    // ILIKE search on title, topic, description, subject_name, subject_code
+    // ILIKE search on title, topic, description, subject_name, subject_code (sanitized for PostgREST filter syntax)
+    const safeTrimmed = sanitizePostgrestValue(trimmed);
+    if (!safeTrimmed) return [];
     query = query.or(
-      `title.ilike.%${trimmed}%,topic.ilike.%${trimmed}%,description.ilike.%${trimmed}%,subject_name.ilike.%${trimmed}%,subject_code.ilike.%${trimmed}%`
+      `title.ilike.%${safeTrimmed}%,topic.ilike.%${safeTrimmed}%,description.ilike.%${safeTrimmed}%,subject_name.ilike.%${safeTrimmed}%,subject_code.ilike.%${safeTrimmed}%`
     );
 
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
+    if (error) {
+      handleSupabaseApiError('searchMaterialsDb', error.message);
+      throw new Error(error.message);
+    }
+    if (!data || data.length === 0) {
       return [];
     }
 
@@ -1259,7 +1274,7 @@ export async function searchMaterialsDb(
     return subjectId ? mapped.filter(m => materialBelongsToSubject(m, { id: subjectId })) : mapped;
   } catch (err) {
     console.error('[Supabase searchMaterialsDb Exception]', err);
-    return [];
+    throw err;
   }
 }
 
