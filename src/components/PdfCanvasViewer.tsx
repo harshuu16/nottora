@@ -2,15 +2,15 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import 'pdfjs-dist/web/pdf_viewer.css';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  ZoomIn, 
-  ZoomOut, 
-  RefreshCw, 
-  AlertCircle, 
-  Loader2, 
-  Download
+import {
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ZoomOut,
+  RefreshCw,
+  AlertCircle,
+  Loader2,
+  Download,
 } from 'lucide-react';
 
 // Configure the worker URL for pdfjs-dist
@@ -21,6 +21,10 @@ if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
   }
 }
+
+const RANGE_CHUNK_SIZE = 262_144; // 256 KB chunks cut serial HTTP round-trips by 4x
+const MAX_CACHED_RANGE_CHUNKS = 120; // ~30 MB session cap across documents
+const MAX_CACHED_DOC_META = 30;
 
 /**
  * Safely verify whether a Uint8Array has a valid, non-detached underlying ArrayBuffer.
@@ -39,8 +43,7 @@ function isBufferUsable(bytes: Uint8Array | undefined | null): boolean {
 
 /**
  * Creates an independent Uint8Array with its own newly-allocated ArrayBuffer.
- * This guarantees that transferring the clone's buffer to a Web Worker will never
- * detach or corrupt the source buffer.
+ * Guarantees transferring the clone's buffer to a Web Worker never detaches cached data.
  */
 function cloneBytesForWorker(source: Uint8Array): Uint8Array {
   if (!isBufferUsable(source)) {
@@ -51,14 +54,64 @@ function cloneBytesForWorker(source: Uint8Array): Uint8Array {
   return copy;
 }
 
+// In-session caches for full-file fallback, initial range metadata, and byte ranges
+const pdfBytesCache = new Map<string, Uint8Array>();
+const initialDocMetaCache = new Map<string, { totalLength: number; initialData: Uint8Array }>();
+const rangeChunkCache = new Map<string, Uint8Array>();
+
+function getCachedRangeChunk(key: string): Uint8Array | null {
+  const hit = rangeChunkCache.get(key);
+  if (!hit || !isBufferUsable(hit)) {
+    if (hit) rangeChunkCache.delete(key);
+    return null;
+  }
+  // LRU refresh
+  rangeChunkCache.delete(key);
+  rangeChunkCache.set(key, hit);
+  return cloneBytesForWorker(hit);
+}
+
+function setCachedRangeChunk(key: string, data: Uint8Array): void {
+  if (!isBufferUsable(data)) return;
+  if (rangeChunkCache.has(key)) {
+    rangeChunkCache.delete(key);
+  } else if (rangeChunkCache.size >= MAX_CACHED_RANGE_CHUNKS) {
+    const oldest = rangeChunkCache.keys().next().value;
+    if (oldest) rangeChunkCache.delete(oldest);
+  }
+  rangeChunkCache.set(key, cloneBytesForWorker(data));
+}
+
+function setCachedDocMeta(key: string, meta: { totalLength: number; initialData: Uint8Array }): void {
+  if (initialDocMetaCache.has(key)) {
+    initialDocMetaCache.delete(key);
+  } else if (initialDocMetaCache.size >= MAX_CACHED_DOC_META) {
+    const oldest = initialDocMetaCache.keys().next().value;
+    if (oldest) initialDocMetaCache.delete(oldest);
+  }
+  initialDocMetaCache.set(key, {
+    totalLength: meta.totalLength,
+    initialData: cloneBytesForWorker(meta.initialData),
+  });
+}
+
+function evictDocumentCache(cacheKey: string): void {
+  pdfBytesCache.delete(cacheKey);
+  initialDocMetaCache.delete(cacheKey);
+  const prefix = `${cacheKey}:`;
+  for (const k of Array.from(rangeChunkCache.keys())) {
+    if (k.startsWith(prefix)) {
+      rangeChunkCache.delete(k);
+    }
+  }
+}
+
 /**
- * Custom PDFDataRangeTransport implementation for Supabase Storage signed URLs.
- * Bypasses browser CORS restrictions on 'Accept-Ranges' and 'Content-Range' response headers
- * by requesting exact byte chunks via standard fetch(url, { headers: { Range } })
- * and supplying them directly to PDF.js via this.onDataRange(begin, chunk).
+ * Custom PDFDataRangeTransport for Supabase Storage signed URLs with in-session range caching.
  */
 class SupabaseRangeTransport extends pdfjsLib.PDFDataRangeTransport {
   private fileUrl: string;
+  private cacheKey: string;
   private signal: AbortSignal;
   private onRangeReceived?: (bytesCount: number) => void;
 
@@ -66,17 +119,27 @@ class SupabaseRangeTransport extends pdfjsLib.PDFDataRangeTransport {
     length: number,
     initialData: Uint8Array,
     fileUrl: string,
+    cacheKey: string,
     signal: AbortSignal,
     onRangeReceived?: (bytesCount: number) => void
   ) {
     super(length, initialData);
     this.fileUrl = fileUrl;
+    this.cacheKey = cacheKey;
     this.signal = signal;
     this.onRangeReceived = onRangeReceived;
   }
 
   requestDataRange(begin: number, end: number) {
     if (this.signal.aborted) return;
+
+    const chunkKey = `${this.cacheKey}:${begin}-${end}`;
+    const cachedChunk = getCachedRangeChunk(chunkKey);
+    if (cachedChunk) {
+      this.onRangeReceived?.(cachedChunk.byteLength);
+      this.onDataRange(begin, cachedChunk);
+      return;
+    }
 
     fetch(this.fileUrl, {
       headers: { Range: `bytes=${begin}-${end - 1}` },
@@ -88,8 +151,10 @@ class SupabaseRangeTransport extends pdfjsLib.PDFDataRangeTransport {
         }
         const buf = await res.arrayBuffer();
         if (this.signal.aborted) return;
-        this.onRangeReceived?.(buf.byteLength);
-        this.onDataRange(begin, new Uint8Array(buf));
+        const bytes = new Uint8Array(buf);
+        setCachedRangeChunk(chunkKey, bytes);
+        this.onRangeReceived?.(bytes.byteLength);
+        this.onDataRange(begin, bytes);
       })
       .catch((err) => {
         if (err.name !== 'AbortError') {
@@ -103,11 +168,6 @@ class SupabaseRangeTransport extends pdfjsLib.PDFDataRangeTransport {
   }
 }
 
-// In-session byte cache to prevent duplicate network downloads across viewer sessions.
-// The cached Uint8Array is NEVER passed directly to getDocument() to ensure its buffer
-// is never transferred or detached by PDF.js worker transport.
-const pdfBytesCache = new Map<string, Uint8Array>();
-
 interface PdfCanvasViewerProps {
   url: string;
   title: string;
@@ -119,7 +179,7 @@ interface PdfCanvasViewerProps {
   className?: string;
 }
 
-type LoadingState = 
+type LoadingState =
   | 'resolving-url'
   | 'loading-first-page'
   | 'rendering-pages'
@@ -148,7 +208,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [scale, setScale] = useState<number>(1.1);
   const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
-  
+  const [firstPageReady, setFirstPageReady] = useState<boolean>(false);
+
   // Accurate loading & status states
   const [loadingState, setLoadingState] = useState<LoadingState>('loading-first-page');
   const [loadingMessage, setLoadingMessage] = useState<string>('Initializing document...');
@@ -159,28 +220,24 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
   // DOM & PDF references
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
-  const textLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
-  const activeRenderTasksRef = useRef<Map<number, ActiveTaskInfo>>(new Map());
-  const activeTextTasksRef = useRef<Map<number, pdfjsLib.TextLayer>>(new Map());
+  const canvasRefs = useRef>(new Map());
+  const textLayerRefs = useRef>(new Map());
+  const activeRenderTasksRef = useRef>(new Map());
+  const activeTextTasksRef = useRef>(new Map());
   const canvasRenderTasksRef = useRef<WeakMap<HTMLCanvasElement, ActiveTaskInfo>>(new WeakMap());
   const renderedPagesRef = useRef<Set<number>>(new Set());
-  const renderedPageScalesRef = useRef<Map<number, number>>(new Map());
-  const inProgressPageScalesRef = useRef<Map<number, number>>(new Map());
-  const pageRenderOpIdsRef = useRef<Map<number, number>>(new Map());
+  const renderedPageScalesRef = useRef>(new Map());
+  const inProgressPageScalesRef = useRef>(new Map());
+  const pageRenderOpIdsRef = useRef>(new Map());
   const pdfDocRef = useRef<pdfjsLib.PDFDocumentProxy | null>(null);
   const loadingTaskRef = useRef<any>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const isMountedRef = useRef<boolean>(true);
 
-  // Load attempt lifecycle tracker to prevent race conditions or stale callbacks from corrupting state
   const loadAttemptIdRef = useRef<number>(0);
-
-  // Timing tracking
   const loadStartTimeRef = useRef<number>(0);
 
-  // Compute a stable cache key for this document
   const getCacheKey = useCallback(() => {
     if (materialId) return `mat:${materialId}`;
     if (filePath) return `path:${filePath}`;
@@ -192,7 +249,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     }
   }, [materialId, filePath, url]);
 
-  // Cancel any active render and text-layer tasks and return a promise settling when all tasks have settled
   const cancelActiveRenderTasks = useCallback(() => {
     const settlePromises: Promise<any>[] = [];
     activeRenderTasksRef.current.forEach(({ task, promise }) => {
@@ -218,13 +274,11 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     return Promise.all(settlePromises);
   }, []);
 
-  // Render a specific page onto its associated canvas safely without race conditions
   const renderPage = useCallback(
     async (pageNumber: number, canvas: HTMLCanvasElement) => {
       const doc = pdfDocRef.current;
       if (!doc || !isMountedRef.current || !canvas) return;
 
-      // 1. Skip if already successfully rendered for the exact current scale
       if (
         renderedPagesRef.current.has(pageNumber) &&
         renderedPageScalesRef.current.get(pageNumber) === scale
@@ -232,18 +286,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         return;
       }
 
-      // 2. Prevent duplicate concurrent render calls for the exact same page & scale
       if (inProgressPageScalesRef.current.get(pageNumber) === scale) {
         return;
       }
 
-      // Increment render operation ID for this page to detect superseded operations
       const renderOpId = (pageRenderOpIdsRef.current.get(pageNumber) || 0) + 1;
       pageRenderOpIdsRef.current.set(pageNumber, renderOpId);
       inProgressPageScalesRef.current.set(pageNumber, scale);
 
-      // 3. Before starting a new render on a canvas, cancel the previous active render task
-      // on THIS canvas and safely wait for its promise to settle before reusing that canvas.
       const existingCanvasTask = canvasRenderTasksRef.current.get(canvas);
       if (existingCanvasTask) {
         try {
@@ -254,7 +304,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         } catch {}
       }
 
-      // Also cancel any previous task for this pageNumber that was running on another canvas
       const existingPageTask = activeRenderTasksRef.current.get(pageNumber);
       if (existingPageTask && existingPageTask.canvas !== canvas) {
         try {
@@ -265,7 +314,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         } catch {}
       }
 
-      // 4. In React effect cleanup / lifecycle checks: prevent stale asynchronous operations from updating state
       if (
         !isMountedRef.current ||
         pdfDocRef.current !== doc ||
@@ -278,7 +326,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       let textTask: pdfjsLib.TextLayer | null = null;
 
       try {
-        // Cancel any previous text-layer task on this page before re-rendering
         const existingTextTask = activeTextTasksRef.current.get(pageNumber);
         if (existingTextTask) {
           try {
@@ -298,9 +345,12 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         }
 
         const containerWidth = containerRef.current?.clientWidth || 800;
-        
-        // Calculate responsive scale based on container width
+
         const unscaledViewport = page.getViewport({ scale: 1.0 });
+        if (pageNumber === 1 && unscaledViewport.width > 0) {
+          setAspectRatio(unscaledViewport.height / unscaledViewport.width);
+        }
+
         let fitScale = (containerWidth - 48) / unscaledViewport.width;
         if (fitScale <= 0 || isNaN(fitScale)) fitScale = 1.0;
         fitScale = Math.min(fitScale, 1.4);
@@ -308,7 +358,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         const effectiveScale = fitScale * scale;
         const viewport = page.getViewport({ scale: effectiveScale });
 
-        const pixelRatio = window.devicePixelRatio || 1;
+        // Cap DPR at 1.75 so high-DPI mobile/Retina screens don't allocate massive 9x canvas buffers
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
         canvas.width = Math.floor(viewport.width * pixelRatio);
         canvas.height = Math.floor(viewport.height * pixelRatio);
         canvas.style.width = `${Math.floor(viewport.width)}px`;
@@ -321,10 +372,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         }
 
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingQuality = 'medium';
         ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-        // Double-check canvas immediately before page.render()
         const lateCanvasTask = canvasRenderTasksRef.current.get(canvas);
         if (lateCanvasTask) {
           try {
@@ -343,12 +393,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           }
         }
 
-        const renderContext = {
+        renderTask = page.render({
           canvasContext: ctx,
-          viewport: viewport,
-        };
-
-        renderTask = page.render(renderContext);
+          viewport,
+        });
         const taskInfo: ActiveTaskInfo = {
           pageNumber,
           task: renderTask,
@@ -372,7 +420,20 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         renderedPagesRef.current.add(pageNumber);
         renderedPageScalesRef.current.set(pageNumber, scale);
 
-        // Render aligned selectable PDF.js TextLayer over the canvas
+        // Unlock viewer & remaining pages IMMEDIATELY after page 1 canvas paints (do not wait for TextLayer)
+        if (pageNumber === 1) {
+          const totalFirstPage = performance.now() - loadStartTimeRef.current;
+          console.log(
+            `%c[PdfTiming] [4/4] First page rendered on canvas in ${totalFirstPage.toFixed(1)}ms`,
+            'color: #16a34a; font-weight: bold; background-color: #f0fdf4; padding: 2px 6px; border-radius: 4px;'
+          );
+          if (isMountedRef.current) {
+            setLoadingState('ready');
+            setFirstPageReady(true);
+          }
+        }
+
+        // Render aligned selectable TextLayer non-blocking after canvas is already visible
         const textLayerEl = textLayerRefs.current.get(pageNumber);
         if (textLayerEl && typeof pdfjsLib.TextLayer === 'function') {
           try {
@@ -402,27 +463,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             }
           }
         }
-
-        if (
-          !isMountedRef.current ||
-          pdfDocRef.current !== doc ||
-          pageRenderOpIdsRef.current.get(pageNumber) !== renderOpId
-        ) {
-          return;
-        }
-
-        if (pageNumber === 1) {
-          const totalFirstPage = performance.now() - loadStartTimeRef.current;
-          console.log(
-            `%c[PdfTiming] [4/4] First page rendered on canvas in ${totalFirstPage.toFixed(1)}ms`,
-            'color: #16a34a; font-weight: bold; background-color: #f0fdf4; padding: 2px 6px; border-radius: 4px;'
-          );
-          if (isMountedRef.current) {
-            setLoadingState('ready');
-          }
-        }
       } catch (err: any) {
-        // Differentiate cancellation errors from genuine rendering errors
         const isCancelled =
           err?.name === 'RenderingCancelledException' ||
           err?.name === 'AbortException' ||
@@ -432,6 +473,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
         if (!isCancelled && isMountedRef.current && pdfDocRef.current === doc) {
           console.error(`[PdfCanvasViewer] Render error on page ${pageNumber}:`, err);
+          if (pageNumber === 1) {
+            setFirstPageReady(true);
+            setLoadingState('ready');
+          }
         }
       } finally {
         if (renderTask) {
@@ -450,7 +495,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     [scale]
   );
 
-  // Initialize and load the document reliably
   const loadDocument = useCallback(
     async (bypassCache = false) => {
       if (!url) {
@@ -459,7 +503,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         return;
       }
 
-      // Increment attempt ID for this specific task lifecycle
       const attemptId = ++loadAttemptIdRef.current;
       loadStartTimeRef.current = performance.now();
       const cacheKey = getCacheKey();
@@ -471,7 +514,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         );
       }
 
-      // 1. Abort previous in-flight fetch safely
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
@@ -479,18 +521,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
 
-      // 2. Cancel active render tasks
       cancelActiveRenderTasks();
 
-      // 3. Clean up previous loading task and doc safely
       const prevTask = loadingTaskRef.current;
       loadingTaskRef.current = null;
       if (prevTask) {
         try {
           prevTask.destroy().catch(() => {});
-        } catch {
-          // ignore
-        }
+        } catch {}
       }
 
       const prevDoc = pdfDocRef.current;
@@ -498,15 +536,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       if (prevDoc) {
         try {
           prevDoc.cleanup();
-        } catch {
-          // ignore
-        }
+        } catch {}
       }
 
-      // Reset viewer state
       setError(null);
+      setPdfDoc(null);
       setNumPages(0);
       setCurrentPage(1);
+      setFirstPageReady(false);
       renderedPagesRef.current.clear();
       renderedPageScalesRef.current.clear();
       inProgressPageScalesRef.current.clear();
@@ -523,36 +560,56 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
         let loadingTask: any;
 
-        // Check in-memory cache first to avoid re-fetching within session
-        const cached = pdfBytesCache.get(cacheKey);
-        if (!bypassCache && cached && isBufferUsable(cached)) {
-          console.log(`[PdfCanvasViewer] In-memory cache hit for ${cacheKey}`);
+        const cachedFull = !bypassCache ? pdfBytesCache.get(cacheKey) : undefined;
+        const cachedMeta = !bypassCache ? initialDocMetaCache.get(cacheKey) : undefined;
+
+        if (cachedFull && isBufferUsable(cachedFull)) {
+          console.log(`[PdfCanvasViewer] In-memory full cache hit for ${cacheKey}`);
           setLoadingState('loading-first-page');
           setLoadingMessage('Loading from fast in-memory cache...');
 
-          const workerBytes = cloneBytesForWorker(cached);
           loadingTask = pdfjsLib.getDocument({
-            data: workerBytes,
+            data: cloneBytesForWorker(cachedFull),
+            cMapUrl,
+            cMapPacked: true,
+            standardFontDataUrl,
+            enableXfa: false,
+          });
+        } else if (cachedMeta && isBufferUsable(cachedMeta.initialData)) {
+          console.log(`[PdfCanvasViewer] In-memory range cache hit for ${cacheKey}`);
+          setLoadingState('loading-first-page');
+          setLoadingMessage('Opening from session cache...');
+
+          const transport = new SupabaseRangeTransport(
+            cachedMeta.totalLength,
+            cloneBytesForWorker(cachedMeta.initialData),
+            url,
+            cacheKey,
+            abortController.signal
+          );
+
+          loadingTask = pdfjsLib.getDocument({
+            range: transport,
+            rangeChunkSize: RANGE_CHUNK_SIZE,
+            disableAutoFetch: true,
             cMapUrl,
             cMapPacked: true,
             standardFontDataUrl,
             enableXfa: false,
           });
         } else {
-          // Discard stale cache entry
-          if (pdfBytesCache.has(cacheKey)) {
-            pdfBytesCache.delete(cacheKey);
+          if (bypassCache) {
+            evictDocumentCache(cacheKey);
           }
 
           setLoadingState('loading-first-page');
           setLoadingMessage('Loading first page...');
 
-          // Step 1: Probe HTTP Range Request support on the Supabase signed URL
           const tProbeStart = performance.now();
           let probeRes: Response;
           try {
             probeRes = await fetch(url, {
-              headers: { Range: 'bytes=0-65535' },
+              headers: { Range: `bytes=0-${RANGE_CHUNK_SIZE - 1}` },
               signal: abortController.signal,
             });
           } catch (fetchErr: any) {
@@ -573,14 +630,12 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           }
 
           if (probeRes.status === 206) {
-            // Range requests VERIFIED and supported by Supabase Storage!
             const initialBuf = await probeRes.arrayBuffer();
             if (attemptId !== loadAttemptIdRef.current || abortController.signal.aborted) {
               return;
             }
             const initialData = new Uint8Array(initialBuf);
 
-            // Determine total document length
             let totalLength = 0;
             const contentRange = probeRes.headers.get('content-range');
             if (contentRange) {
@@ -595,27 +650,29 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 const headRes = await fetch(url, { method: 'HEAD', signal: abortController.signal });
                 const cl = headRes.headers.get('content-length');
                 if (cl) totalLength = parseInt(cl, 10);
-              } catch {
-                // ignore
-              }
+              } catch {}
             }
 
             if (!totalLength || isNaN(totalLength)) {
               totalLength = initialData.byteLength;
             }
 
+            setCachedDocMeta(cacheKey, { totalLength, initialData });
+
             const docMb = (totalLength / (1024 * 1024)).toFixed(1);
-            setLoadingMessage(`Streaming first page via HTTP Range Requests (${docMb} MB doc)...`);
+            setLoadingMessage(`Streaming Page 1 (${docMb} MB doc)...`);
 
             const transport = new SupabaseRangeTransport(
               totalLength,
               initialData,
               url,
+              cacheKey,
               abortController.signal
             );
 
             loadingTask = pdfjsLib.getDocument({
               range: transport,
+              rangeChunkSize: RANGE_CHUNK_SIZE,
               disableAutoFetch: true,
               cMapUrl,
               cMapPacked: true,
@@ -623,8 +680,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
               enableXfa: false,
             });
           } else {
-            // Server did not return 206 (Range requests unsupported on this URL)
-            console.warn(`[PdfCanvasViewer] HTTP Range not supported (Status ${probeRes.status}). Downloading full file.`);
+            console.warn(
+              `[PdfCanvasViewer] HTTP Range not supported (Status ${probeRes.status}). Downloading full file.`
+            );
             setLoadingMessage('Downloading document...');
 
             let pdfBytes: Uint8Array;
@@ -640,7 +698,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 if (done) break;
                 if (value) {
                   if (attemptId !== loadAttemptIdRef.current || abortController.signal.aborted) {
-                    try { reader.cancel(); } catch {}
+                    try {
+                      reader.cancel();
+                    } catch {}
                     return;
                   }
                   chunks.push(value);
@@ -671,9 +731,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
               return;
             }
 
-            // Cache pristine copy
-            const pristine = cloneBytesForWorker(pdfBytes);
-            pdfBytesCache.set(cacheKey, pristine);
+            pdfBytesCache.set(cacheKey, cloneBytesForWorker(pdfBytes));
 
             loadingTask = pdfjsLib.getDocument({
               data: cloneBytesForWorker(pdfBytes),
@@ -714,34 +772,12 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         setNumPages(doc.numPages);
         setLoadingState('rendering-pages');
         setLoadingMessage('Rendering first page on canvas...');
-
-        // Pre-fetch page 1 aspect ratio to size placeholders accurately
-        try {
-          const page1 = await doc.getPage(1);
-          if (attemptId === loadAttemptIdRef.current && isMountedRef.current) {
-            const unscaledViewport = page1.getViewport({ scale: 1.0 });
-            if (unscaledViewport.width > 0) {
-              setAspectRatio(unscaledViewport.height / unscaledViewport.width);
-            }
-          }
-        } catch {
-          // fallback to standard aspect ratio
-        }
-
-        // Fast fallback to ensure 'ready' state if canvas doesn't trigger immediately
-        setTimeout(() => {
-          if (attemptId === loadAttemptIdRef.current && isMountedRef.current) {
-            setLoadingState((prev) => (prev === 'rendering-pages' ? 'ready' : prev));
-          }
-        }, 1200);
-
       } catch (err: any) {
-        // Do not display an error banner if the load was cancelled/aborted due to unmount, remount, or superseded attempt
         if (
           attemptId !== loadAttemptIdRef.current ||
           !isMountedRef.current ||
-          err?.name === 'AbortError' || 
-          err?.name === 'AbortException' || 
+          err?.name === 'AbortError' ||
+          err?.name === 'AbortException' ||
           err?.message === 'Loading aborted'
         ) {
           return;
@@ -755,14 +791,13 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     [url, getCacheKey, cancelActiveRenderTasks, urlResolutionTimeMs]
   );
 
-  // Mount effect with comprehensive lifecycle cleanup
   useEffect(() => {
     isMountedRef.current = true;
     loadDocument(false);
 
     return () => {
       isMountedRef.current = false;
-      loadAttemptIdRef.current += 1; // Invalidate any in-flight attempt
+      loadAttemptIdRef.current += 1;
       cancelActiveRenderTasks();
       renderedPagesRef.current.clear();
       renderedPageScalesRef.current.clear();
@@ -775,17 +810,13 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       if (loadingTaskRef.current) {
         try {
           loadingTaskRef.current.destroy().catch(() => {});
-        } catch {
-          // ignore
-        }
+        } catch {}
         loadingTaskRef.current = null;
       }
       if (pdfDocRef.current) {
         try {
           pdfDocRef.current.cleanup();
-        } catch {
-          // ignore
-        }
+        } catch {}
         pdfDocRef.current = null;
       }
       if (observerRef.current) {
@@ -795,7 +826,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     };
   }, [loadDocument, cancelActiveRenderTasks]);
 
-  // Progressive Rendering via IntersectionObserver for Continuous Scroll ('all' mode)
+  // Progressive Rendering: Render Page 1 exclusively first so it gets 100% bandwidth,
+  // then attach IntersectionObserver for remaining pages once Page 1 is painted.
   useEffect(() => {
     if (!pdfDoc || viewMode !== 'all') return;
 
@@ -804,6 +836,18 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
     if (observerRef.current) {
       observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+
+    if (!firstPageReady) {
+      const page1Canvas = canvasRefs.current.get(1);
+      if (
+        page1Canvas &&
+        (!renderedPagesRef.current.has(1) || renderedPageScalesRef.current.get(1) !== scale)
+      ) {
+        renderPage(1, page1Canvas);
+      }
+      return;
     }
 
     const observer = new IntersectionObserver(
@@ -826,25 +870,15 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       },
       {
         root: container,
-        rootMargin: '600px 0px', // Lookahead buffer: loads pages right before user scrolls to them
+        rootMargin: '250px 0px', // Conservative lookahead: only preload the immediate next page
         threshold: 0.01,
       }
     );
 
     observerRef.current = observer;
 
-    // Observe all page placeholder elements
     const pageContainers = container.querySelectorAll('[data-page]');
     pageContainers.forEach((el) => observer.observe(el));
-
-    // Force immediate render of page 1 if not already triggered
-    const page1Canvas = canvasRefs.current.get(1);
-    if (
-      page1Canvas &&
-      (!renderedPagesRef.current.has(1) || renderedPageScalesRef.current.get(1) !== scale)
-    ) {
-      renderPage(1, page1Canvas);
-    }
 
     return () => {
       observer.disconnect();
@@ -852,7 +886,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         observerRef.current = null;
       }
     };
-  }, [pdfDoc, viewMode, scale, renderPage]);
+  }, [pdfDoc, viewMode, scale, firstPageReady, renderPage]);
 
   // Single page render effect
   useEffect(() => {
@@ -864,7 +898,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     }
 
     return () => {
-      // In single page mode, cancel active render task on current page during page transition
       const currentTask = activeRenderTasksRef.current.get(currentPage);
       if (currentTask) {
         try {
@@ -874,7 +907,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     };
   }, [pdfDoc, viewMode, currentPage, scale, renderPage]);
 
-  // Handle Zoom / Scale changes
   const handleScaleChange = useCallback(
     (newScale: number) => {
       cancelActiveRenderTasks();
@@ -890,7 +922,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   const handleZoomOut = () => handleScaleChange(Math.max(0.6, +(scale - 0.2).toFixed(1)));
   const handleResetZoom = () => handleScaleChange(1.1);
 
-  // Scroll listener to update toolbar page number smoothly
   const handleContainerScroll = useCallback(() => {
     if (viewMode !== 'all' || !containerRef.current) return;
 
@@ -912,7 +943,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     }
   }, [viewMode, numPages, currentPage]);
 
-  // Pagination handlers
   const handlePrevPage = () => {
     const next = Math.max(1, currentPage - 1);
     setCurrentPage(next);
@@ -931,7 +961,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     }
   };
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
@@ -950,10 +979,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [numPages, currentPage, scale]);
 
-  // Safe retry handler: evicts cache, calls refresh callback, and starts a fresh load lifecycle
   const handleRetry = useCallback(() => {
-    const cacheKey = getCacheKey();
-    pdfBytesCache.delete(cacheKey);
+    evictDocumentCache(getCacheKey());
     setError(null);
     cancelActiveRenderTasks();
     renderedPagesRef.current.clear();
@@ -970,7 +997,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     <div className={`flex flex-col h-full w-full bg-[#1F2428] text-white relative select-text ${className}`}>
       {/* Viewer Toolbar */}
       <div className="bg-[#2D333B] border-b border-[#444C56] px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0 z-10 text-xs shadow-xs select-none">
-        {/* Page navigation controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             id="pdf-toolbar-prev-btn"
@@ -1010,7 +1036,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           </button>
         </div>
 
-        {/* View Mode Toggle: Continuous Scroll / Single Page */}
         <div className="hidden md:flex items-center gap-1 bg-[#22272E] p-0.5 rounded-lg border border-[#444C56]">
           <button
             id="pdf-mode-all-btn"
@@ -1046,7 +1071,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           </button>
         </div>
 
-        {/* Zoom Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             id="pdf-zoom-out-btn"
@@ -1089,7 +1113,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         className="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-6 flex flex-col items-center bg-[#1C2128] select-text"
         tabIndex={0}
       >
-        {/* Loading Spinner & Accurate Status Display */}
         {loadingState !== 'ready' && loadingState !== 'rendering-pages' && !error ? (
           <div className="my-auto text-center p-8 max-w-md w-full bg-[#22272E]/90 rounded-2xl border border-[#444C56] shadow-xl">
             <Loader2 className="w-10 h-10 animate-spin text-[#FED7AA] mx-auto mb-3" />
@@ -1103,7 +1126,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             <p className="text-xs text-[#ADBAC7] leading-relaxed">{loadingMessage}</p>
           </div>
         ) : error ? (
-          /* Error & Retry Display */
           <div className="my-auto text-center p-8 max-w-md bg-[#22272E] rounded-xl border border-[#F85149]/40 shadow-lg">
             <AlertCircle className="w-10 h-10 text-[#F85149] mx-auto mb-3" />
             <p className="text-sm font-bold text-white mb-1">Unable to Load PDF</p>
@@ -1132,7 +1154,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             </div>
           </div>
         ) : viewMode === 'all' ? (
-          /* Continuous Scroll: Progressive Rendering via IntersectionObserver */
           <div className="space-y-6 flex flex-col items-center w-full">
             {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => (
               <div
@@ -1141,13 +1162,11 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 data-page={pageNum}
                 className="flex flex-col items-center relative group"
               >
-                {/* Page Number Label */}
                 <div className="text-[10px] font-mono font-semibold text-[#768390] mb-1.5 px-2 py-0.5 rounded bg-[#22272E] border border-[#444C56]">
                   Page {pageNum} of {numPages}
                 </div>
 
-                {/* Canvas Container with calculated aspect-ratio minHeight to prevent layout shift */}
-                <div 
+                <div
                   className="bg-white rounded-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] overflow-hidden border border-[#444C56]/50 flex items-center justify-center min-w-[280px] select-text"
                   style={{
                     minHeight: `min(700px, calc((100vw - 48px) * ${aspectRatio}))`,
@@ -1189,7 +1208,6 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             ))}
           </div>
         ) : (
-          /* Single Page Mode */
           <div className="my-auto flex flex-col items-center">
             <div className="text-[10px] font-mono font-semibold text-[#768390] mb-1.5 px-2 py-0.5 rounded bg-[#22272E] border border-[#444C56]">
               Page {currentPage} of {numPages}
