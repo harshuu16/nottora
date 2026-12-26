@@ -218,17 +218,17 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   // Aspect ratio estimate (height / width)
   const [aspectRatio, setAspectRatio] = useState<number>(1.414);
 
-  // DOM & PDF references
+ // DOM & PDF references
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRefs = useRef>(new Map());
-  const textLayerRefs = useRef>(new Map());
-  const activeRenderTasksRef = useRef>(new Map());
-  const activeTextTasksRef = useRef>(new Map());
-  const canvasRenderTasksRef = useRef<WeakMap<HTMLCanvasElement, ActiveTaskInfo>>(new WeakMap());
-  const renderedPagesRef = useRef<Set<number>>(new Set());
-  const renderedPageScalesRef = useRef>(new Map());
-  const inProgressPageScalesRef = useRef>(new Map());
-  const pageRenderOpIdsRef = useRef>(new Map());
+  const canvasRefs = useRef(new Map<number, HTMLCanvasElement>());
+  const textLayerRefs = useRef(new Map<number, HTMLDivElement>());
+  const activeRenderTasksRef = useRef(new Map<number, ActiveTaskInfo>());
+  const activeTextTasksRef = useRef(new Map<number, pdfjsLib.TextLayer>());
+  const canvasRenderTasksRef = useRef(new WeakMap<HTMLCanvasElement, ActiveTaskInfo>());
+  const renderedPagesRef = useRef(new Set<number>());
+  const renderedPageScalesRef = useRef(new Map<number, number>());
+  const inProgressPageScalesRef = useRef(new Map<number, number>());
+  const pageRenderOpIdsRef = useRef(new Map<number, number>());
   const pdfDocRef = useRef<pdfjsLib.PDFDocumentProxy | null>(null);
   const loadingTaskRef = useRef<any>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
