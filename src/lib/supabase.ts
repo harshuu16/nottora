@@ -28,12 +28,7 @@ import {
 // Validate standard UUID strings (PostgreSQL uuid type)
 export function isValidUuid(val: unknown): boolean {
   if (typeof val !== 'string') return false;
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
-}
-
-// Escape characters that break PostgREST filter syntax inside .or() expressions
-function sanitizePostgrestValue(val: string): string {
-  return val.replace(/[,()*%\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
 }
 
 // Clean and normalize environment variable values
@@ -44,10 +39,10 @@ function cleanEnvString(val: unknown): string {
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
     trimmed = trimmed.slice(1, -1).trim();
   }
-  // If the secret value contains a leading env assignment (e.g., "VARIABLE_NAME=actual_key"), extract the actual key
-  const envAssignMatch = trimmed.match(/^[A-Z][A-Z0-9_]*=(.+)$/);
-  if (envAssignMatch) {
-    trimmed = envAssignMatch[1].trim();
+  // If the secret value contains a variable assignment (e.g., "VARIABLE_NAME=actual_key"), extract the actual key
+  if (trimmed.includes('=')) {
+    const parts = trimmed.split('=');
+    trimmed = parts.slice(1).join('=').trim();
   }
   return trimmed;
 }
@@ -458,20 +453,27 @@ export function mapDbSubjectToSubject(dbSubject: any, totalMaterialsCount = 0): 
     ? dbSubject.year
     : (parseInt(String(dbSubject.year || '1').replace(/\D/g, ''), 10) || 1));
 
-  const finalCode = dbSubject.code || master?.defaultCode || (fallback as any)?.code || '';
+  const branchCode = branchObj?.code || branchObj?.name || dbSubject.branch || (fallback as any)?.branch || 'B.Tech CSE';
+  const isCseYear1 = semesterNum === 1 && branchCode === 'B.Tech CSE';
+
+  const finalCode =
+    isCseYear1 && master && master.defaultCode !== undefined
+      ? master.defaultCode
+      : (dbSubject.code || master?.defaultCode || (fallback as any)?.code || '');
   const finalId = finalCode || dbSubject.id || fallback?.id;
   const finalShortName = master?.shortName || (fallback as any)?.shortName || dbSubject.short_name || (
-    master?.name === 'Design Thinking' || dbSubject.name === 'Design Thinking' ? 'DT' :
-    master?.name === 'Non-Syllabus Project' || dbSubject.name === 'Non-Syllabus Project' ? 'NSP' :
-    undefined
+    master?.name === 'Design Thinking' || dbSubject.name === 'Design Thinking' ? 'DT' : undefined
   );
   const finalUuid = isValidUuid(dbSubject.id)
     ? dbSubject.id
-    : (master?.knownUuids?.[0] || (fallback as any)?.uuid || CANONICAL_SEMESTER_1_MAP.find(m => m.code === finalCode)?.knownUuids?.[0]);
+    : (master?.knownUuids?.[0] || (fallback as any)?.uuid || CANONICAL_SEMESTER_1_MAP.find(m => m.code === finalCode || m.id === master?.id)?.knownUuids?.[0]);
 
-  const finalCredits = typeof dbSubject.credits === 'number'
-    ? dbSubject.credits
-    : (master?.credits !== undefined ? master.credits : ((fallback as any)?.credits ?? 3));
+  const finalCredits =
+    isCseYear1 && master?.credits !== undefined
+      ? master.credits
+      : (typeof dbSubject.credits === 'number'
+          ? dbSubject.credits
+          : (master?.credits !== undefined ? master.credits : ((fallback as any)?.credits ?? 3)));
 
   const finalUnits = master?.units || (fallback as any)?.units || [
     { unitNumber: 1, title: 'Unit 1 Fundamentals', keyTopics: ['Core Theory', 'Key Definitions'] },
@@ -529,7 +531,7 @@ export function mapDbMaterialToMaterial(dbMaterial: any, subjectName?: string): 
     ? dbMaterial.subject_id 
     : (isValidUuid(dbMaterial.subjects?.id) 
         ? dbMaterial.subjects?.id 
-        : canonicalSubject?.uuid || CANONICAL_SEMESTER_1_MAP.find(m => m.code === resolvedSubjectCode)?.knownUuids?.[0]);
+        : canonicalSubject?.uuid || CANONICAL_SEMESTER_1_MAP.find(m => m.id === resolvedCode || m.slug === resolvedSubjectSlug || m.code === resolvedSubjectCode)?.knownUuids?.[0]);
 
   return {
     id: dbMaterial.id,
@@ -925,6 +927,10 @@ export async function fetchSubjects(hierarchy?: HierarchyFilter): Promise<Subjec
       return a.name.localeCompare(b.name);
     });
 
+    if (isCseYear1Sem1(hierarchy)) {
+      syncDesignThinkingSubject().catch(() => {});
+    }
+
     return mergedList;
   } catch (err) {
     console.error('[Supabase fetchSubjects Exception]', err);
@@ -934,7 +940,7 @@ export async function fetchSubjects(hierarchy?: HierarchyFilter): Promise<Subjec
 
 /**
  * Ensures the "Design Thinking" subject entry exists in the Supabase database
- * using the same database structure as the other Semester 1 subjects, without creating
+ * using the same database structure as the other Year 1 subjects, without creating
  * duplicates, without inserting fake materials, and leaving the code field empty
  * so the user can easily update it later when official code is available.
  */
@@ -984,57 +990,6 @@ export async function syncDesignThinkingSubject(): Promise<void> {
 }
 
 /**
- * Ensures the "Non-Syllabus Project" subject entry exists in the Supabase database
- * using the same database structure as the other Semester 1 subjects, without creating
- * duplicates, without inserting fake materials, without fake units or credits, and leaving the code field empty/null
- * so the user can easily update it later when official code is available.
- */
-export async function syncNonSyllabusProjectSubject(): Promise<void> {
-  const client = getSupabase();
-  if (!client) return;
-
-  try {
-    const { data: existing, error: checkError } = await client
-      .from('subjects')
-      .select('id, name, slug, code, semester_id')
-      .or('id.eq.non-syllabus-project,slug.eq.non-syllabus-project,name.ilike.Non-Syllabus Project,name.ilike.Non Syllabus Project')
-      .limit(1);
-
-    if (checkError || (existing && existing.length > 0)) {
-      return;
-    }
-
-    let semesterId: string | null = null;
-    try {
-      const { data: sems } = await client
-        .from('semesters')
-        .select('id')
-        .eq('semester_number', 1)
-        .limit(1);
-      if (sems && sems.length > 0) {
-        semesterId = sems[0].id;
-      }
-    } catch {
-      // ignore
-    }
-
-    await client
-      .from('subjects')
-      .insert([{
-        name: 'Non-Syllabus Project',
-        code: '', // Subject code left empty/null for now
-        slug: 'non-syllabus-project',
-        semester_id: semesterId,
-        description: 'Hands-on Project Work, Technical Implementation & Practical Innovation',
-        credits: null, // No invented credits
-        icon_name: 'FolderKanban',
-      }]);
-  } catch (err) {
-    // Graceful error handling (e.g., if unauthenticated or RLS blocks insert)
-  }
-}
-
-/**
  * Fetch materials from Supabase with flexible filters (subject, category, unit, hierarchy).
  * When hierarchy is specified, only returns materials belonging to that exact college/branch/year/semester.
  */
@@ -1071,8 +1026,8 @@ export async function fetchMaterials(options?: {
       } else if (h.branchName || h.branch) {
         viewQuery = viewQuery.eq('branch_name', h.branchName || h.branch);
       }
-      if (h.collegeName || h.college) {
-        viewQuery = viewQuery.eq('college_name', h.collegeName || h.college);
+      if (h.collegeCode || h.collegeShort) {
+        // match college
       }
     }
 
@@ -1084,86 +1039,87 @@ export async function fetchMaterials(options?: {
       viewQuery = viewQuery.eq('unit', options.unit);
     }
 
-    if (options?.subjectId) {
-      if (isValidUuid(options.subjectId)) {
-        viewQuery = viewQuery.eq('subject_id', options.subjectId);
-      } else {
-        const resolvedCode = resolveSubjectIdentifier(options.subjectId);
-        const mapEntry = CANONICAL_SEMESTER_1_MAP.find(m => m.code === resolvedCode);
-        const knownUuid = mapEntry?.knownUuids?.[0];
-        if (knownUuid && isValidUuid(knownUuid)) {
-          viewQuery = viewQuery.eq('subject_id', knownUuid);
-        } else {
-          const safeSubjectId = sanitizePostgrestValue(options.subjectId);
-          if (safeSubjectId) {
-            viewQuery = viewQuery.or(`subject_code.eq.${safeSubjectId},subject_slug.eq.${safeSubjectId}`);
-          }
-        }
-      }
-    }
-
-    const { data: viewData, error: viewError } = await viewQuery;
-
-    if (!viewError && viewData) {
-      const mapped = viewData.map((row: any) =>
-        mapDbMaterialToMaterial(row, row.subject_name)
-      );
-
-      if (options?.subjectId) {
-        return mapped.filter(m => materialBelongsToSubject(m, { id: options.subjectId! }));
-      }
-      return mapped;
-    }
-
-    // 2. Fallback query: join directly on materials -> subjects -> semesters -> branches
-    if (viewError) {
-      handleSupabaseApiError('fetchMaterials view fallback', viewError.message);
-      let query = client
-        .from('materials')
-        .select(`
-          *,
-          subjects:subject_id!inner (
-            id,
-            name,
-            code,
-            slug,
-            semesters:semester_id!inner (
-              semester_number,
-              year_number,
-              branches:branch_id!inner (
-                code,
-                name
-              )
-            )
-          )
-        `)
-        .eq('published', true)
-        .order('created_at', { ascending: false });
-
-      if (h) {
-        if (h.semester !== undefined) {
-          query = query.eq('subjects.semesters.semester_number', h.semester);
-        }
-        if (h.year !== undefined) {
-          query = query.eq('subjects.semesters.year_number', h.year);
-        }
-        if (h.branchCode) {
-          query = query.eq('subjects.semesters.branches.code', h.branchCode);
-        }
-      }
-
       if (options?.subjectId) {
         if (isValidUuid(options.subjectId)) {
-          query = query.eq('subject_id', options.subjectId);
+          viewQuery = viewQuery.eq('subject_id', options.subjectId);
         } else {
           const resolvedCode = resolveSubjectIdentifier(options.subjectId);
-          const mapEntry = CANONICAL_SEMESTER_1_MAP.find(m => m.code === resolvedCode);
+          const mapEntry = CANONICAL_SEMESTER_1_MAP.find(
+            (m) => m.id === resolvedCode || m.slug === resolvedCode || m.code === resolvedCode
+          );
           const knownUuid = mapEntry?.knownUuids?.[0];
           if (knownUuid && isValidUuid(knownUuid)) {
-            query = query.eq('subject_id', knownUuid);
+            viewQuery = viewQuery.eq('subject_id', knownUuid);
+          } else {
+            viewQuery = viewQuery.or(`subject_code.eq.${mapEntry?.code || options.subjectId},subject_slug.eq.${mapEntry?.slug || options.subjectId}`);
           }
         }
       }
+
+      const { data: viewData, error: viewError } = await viewQuery;
+
+      if (!viewError && viewData) {
+        const mapped = viewData.map((row: any) =>
+          mapDbMaterialToMaterial(row, row.subject_name)
+        );
+
+        if (options?.subjectId) {
+          return mapped.filter(m => materialBelongsToSubject(m, { id: options.subjectId! }));
+        }
+        return mapped;
+      }
+
+      // 2. Fallback query: join directly on materials -> subjects -> semesters -> branches
+      if (viewError) {
+        handleSupabaseApiError('fetchMaterials view fallback', viewError.message);
+        let query = client
+          .from('materials')
+          .select(`
+            *,
+            subjects:subject_id!inner (
+              id,
+              name,
+              code,
+              slug,
+              semesters:semester_id!inner (
+                semester_number,
+                year_number,
+                branches:branch_id!inner (
+                  code,
+                  name
+                )
+              )
+            )
+          `)
+          .eq('published', true)
+          .order('created_at', { ascending: false });
+
+        if (h) {
+          if (h.semester !== undefined) {
+            query = query.eq('subjects.semesters.semester_number', h.semester);
+          }
+          if (h.year !== undefined) {
+            query = query.eq('subjects.semesters.year_number', h.year);
+          }
+          if (h.branchCode) {
+            query = query.eq('subjects.semesters.branches.code', h.branchCode);
+          }
+        }
+
+        if (options?.subjectId) {
+          if (isValidUuid(options.subjectId)) {
+            query = query.eq('subject_id', options.subjectId);
+          } else {
+            const resolvedCode = resolveSubjectIdentifier(options.subjectId);
+            const mapEntry = CANONICAL_SEMESTER_1_MAP.find(
+              (m) => m.id === resolvedCode || m.slug === resolvedCode || m.code === resolvedCode
+            );
+            const knownUuid = mapEntry?.knownUuids?.[0];
+            if (knownUuid && isValidUuid(knownUuid)) {
+              query = query.eq('subject_id', knownUuid);
+            }
+          }
+        }
 
       if (options?.category && options.category !== 'all') {
         query = query.eq('category', options.category);
@@ -1228,9 +1184,6 @@ export async function searchMaterialsDb(
       if (hierarchy.year !== undefined) {
         query = query.eq('year_number', hierarchy.year);
       }
-      if (hierarchy.collegeName || hierarchy.college) {
-        query = query.eq('college_name', hierarchy.collegeName || hierarchy.college);
-      }
       if (hierarchy.branchCode) {
         query = query.eq('branch_code', hierarchy.branchCode);
       }
@@ -1244,26 +1197,17 @@ export async function searchMaterialsDb(
       if (isValidUuid(subjectId)) {
         query = query.eq('subject_id', subjectId);
       } else {
-        const safeSubjectId = sanitizePostgrestValue(subjectId);
-        if (safeSubjectId) {
-          query = query.or(`subject_code.eq.${safeSubjectId},subject_slug.eq.${safeSubjectId}`);
-        }
+        query = query.or(`subject_code.eq.${subjectId},subject_slug.eq.${subjectId}`);
       }
     }
 
-    // ILIKE search on title, topic, description, subject_name, subject_code (sanitized for PostgREST filter syntax)
-    const safeTrimmed = sanitizePostgrestValue(trimmed);
-    if (!safeTrimmed) return [];
+    // ILIKE search on title, topic, description, subject_name, subject_code
     query = query.or(
-      `title.ilike.%${safeTrimmed}%,topic.ilike.%${safeTrimmed}%,description.ilike.%${safeTrimmed}%,subject_name.ilike.%${safeTrimmed}%,subject_code.ilike.%${safeTrimmed}%`
+      `title.ilike.%${trimmed}%,topic.ilike.%${trimmed}%,description.ilike.%${trimmed}%,subject_name.ilike.%${trimmed}%,subject_code.ilike.%${trimmed}%`
     );
 
     const { data, error } = await query;
-    if (error) {
-      handleSupabaseApiError('searchMaterialsDb', error.message);
-      throw new Error(error.message);
-    }
-    if (!data || data.length === 0) {
+    if (error || !data || data.length === 0) {
       return [];
     }
 
@@ -1274,7 +1218,7 @@ export async function searchMaterialsDb(
     return subjectId ? mapped.filter(m => materialBelongsToSubject(m, { id: subjectId })) : mapped;
   } catch (err) {
     console.error('[Supabase searchMaterialsDb Exception]', err);
-    throw err;
+    return [];
   }
 }
 
@@ -1350,7 +1294,9 @@ export async function adminUploadMaterial(input: CreateMaterialInput): Promise<M
   let resolvedSubjectUuid = input.subject_id;
   if (!isValidUuid(resolvedSubjectUuid)) {
     const canonicalCode = resolveSubjectIdentifier(resolvedSubjectUuid);
-    const mapEntry = CANONICAL_SEMESTER_1_MAP.find(m => m.code === canonicalCode);
+    const mapEntry = CANONICAL_SEMESTER_1_MAP.find(
+      (m) => m.id === canonicalCode || m.slug === canonicalCode || m.code === canonicalCode
+    );
     if (mapEntry?.knownUuids?.[0] && isValidUuid(mapEntry.knownUuids[0])) {
       resolvedSubjectUuid = mapEntry.knownUuids[0];
     }

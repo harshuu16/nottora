@@ -61,7 +61,7 @@ export interface ScopedContentResult {
 const MAX_DIGITAL_SCAN_PAGES = 80;
 const PAGE_EXTRACT_BATCH_SIZE = 6;
 const MIN_TEXT_CHARS_FOR_TEXT_MODE = 220;
-const MAX_INLINE_PDF_BYTES = 3 * 1024 * 1024; // 3 MB (~4 MB base64 JSON, safely under Vercel's 4.5 MB body limit)
+const MAX_INLINE_PDF_BYTES = 6 * 1024 * 1024; // 6 MB safe inline PDF limit
 const MAX_RENDERED_SCAN_PAGES = 6;
 const PDF_DOWNLOAD_TIMEOUT_MS = 30_000;
 const CACHE_FETCH_TIMEOUT_MS = 3_500;
@@ -147,19 +147,14 @@ async function readIndexedDbCache(cacheKey: string): Promise<CachedPdfDocument |
       const req = store.get(cacheKey);
       req.onsuccess = () => {
         const val = req.result as CachedPdfDocument | undefined;
-        db.close();
         if (val && val.version === 1 && Array.isArray(val.chunks) && val.chunks.length > 0) {
           resolve(val);
         } else {
           resolve(null);
         }
       };
-      req.onerror = () => {
-        db.close();
-        resolve(null);
-      };
+      req.onerror = () => resolve(null);
     } catch {
-      db.close();
       resolve(null);
     }
   });
@@ -173,16 +168,9 @@ async function writeIndexedDbCache(doc: CachedPdfDocument): Promise<void> {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       const store = tx.objectStore(IDB_STORE);
       store.put(doc);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve();
-      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
     } catch {
-      db.close();
       resolve();
     }
   });

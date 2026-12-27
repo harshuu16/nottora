@@ -156,175 +156,71 @@ export const Footer: React.FC<FooterProps> = ({
               </ul>
             </div>
 
-            {/* Semester 1 Subjects Column 1 */}
+            {/* Year 1 Subjects Column 1 */}
             <div className="space-y-3">
               <div className="font-bold text-[#1C1917] uppercase tracking-wider text-[11px]">
-                Core Subjects
+                Core & Foundation
               </div>
               <ul className="space-y-2">
-                <li>
-                  <a
-                    href="/subject/communication-skills"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('communication-skills');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Communication Skills
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/chemistry"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('chemistry');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Chemistry
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/beee"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('beee');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    BEEE
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/engineering-mathematics"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('engineering-mathematics');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Mathematics
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/engineering-physics"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('engineering-physics');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Engineering Physics
-                  </a>
-                </li>
+                {[
+                  { slug: 'communication-skills', label: 'Communication Skills' },
+                  { slug: 'chemistry', label: 'Chemistry' },
+                  { slug: 'beee', label: 'BEEE' },
+                  { slug: 'engineering-mathematics', label: 'Mathematics' },
+                  { slug: 'engineering-physics', label: 'Engineering Physics' },
+                  { slug: 'engineering-mathematics-ii', label: 'Engineering Mathematics-II' },
+                  { slug: 'human-values-and-ethics', label: 'Human Values & Ethics' },
+                  { slug: 'numerical-verbal-ability-1', label: 'Numerical and Verbal Ability-I' },
+                ].map((sub) => (
+                  <li key={sub.slug}>
+                    <a
+                      href={`/subject/${sub.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                          e.preventDefault();
+                          onSelectSubject(sub.slug);
+                        }
+                      }}
+                      className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    >
+                      {sub.label}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            {/* Semester 1 Subjects Column 2 */}
+            {/* Year 1 Subjects Column 2 */}
             <div className="space-y-3">
               <div className="font-bold text-[#1C1917] uppercase tracking-wider text-[11px]">
-                Applied & Lab Courses
+                Computing & Labs
               </div>
               <ul className="space-y-2">
-                <li>
-                  <a
-                    href="/subject/mpws"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('mpws');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    MPWS
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/c-programming"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('c-programming');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    C Programming
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/language-lab"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('language-lab');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Language Lab
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/wpl"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('wpl');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    WPL
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/design-thinking"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('design-thinking');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Design Thinking
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/subject/non-syllabus-project"
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                        e.preventDefault();
-                        onSelectSubject('non-syllabus-project');
-                      }
-                    }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
-                  >
-                    Non-Syllabus Project
-                  </a>
-                </li>
+                {[
+                  { slug: 'c-programming', label: 'C Programming' },
+                  { slug: 'object-oriented-programming', label: 'Object Oriented Programming' },
+                  { slug: 'ai-programming-python', label: 'AI Programming (Python)' },
+                  { slug: 'programming-foundation', label: 'Programming Foundation Course' },
+                  { slug: 'wpl', label: 'WPL' },
+                  { slug: 'mpws', label: 'MPWS' },
+                  { slug: 'design-thinking', label: 'Design Thinking' },
+                  { slug: 'idea-lab-workshop', label: 'IDEA Lab Workshop' },
+                ].map((sub) => (
+                  <li key={sub.slug}>
+                    <a
+                      href={`/subject/${sub.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                          e.preventDefault();
+                          onSelectSubject(sub.slug);
+                        }
+                      }}
+                      className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    >
+                      {sub.label}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

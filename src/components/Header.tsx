@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span className="font-semibold text-[#1C1917]">{context.branchCode}</span>
             <span className="text-[#A8A29E]">·</span>
-            <span>Year {context.year} · Sem {context.semester}</span>
+            <span>{context.year === 1 && context.branchCode === 'B.Tech CSE' ? 'Year 1' : `Year ${context.year} · Sem ${context.semester}`}</span>
             <span className="text-[#A8A29E]">·</span>
             <span className="font-mono text-[11px] text-[#78716C]">{context.session || ACADEMIC_SESSION_DISPLAY}</span>
             <ChevronDown className="w-3 h-3 text-[#78716C]" />
@@ -267,7 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
                 Academic Cohort
               </div>
               <div className="text-xs font-bold text-[#1C1917]">
-                {context.collegeShort} · {context.branchCode} · Year {context.year} · Sem {context.semester} · {context.session || ACADEMIC_SESSION_DISPLAY}
+                {context.collegeShort} · {context.branchCode} · {context.year === 1 && context.branchCode === 'B.Tech CSE' ? 'Year 1' : `Year ${context.year} · Sem ${context.semester}`} · {context.session || ACADEMIC_SESSION_DISPLAY}
               </div>
             </div>
             <button

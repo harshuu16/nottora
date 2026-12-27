@@ -13,7 +13,13 @@ import {
   Languages, 
   Globe, 
   Lightbulb,
-  FolderKanban
+  FolderKanban,
+  Boxes,
+  BrainCircuit,
+  HeartHandshake,
+  Sigma,
+  Cpu,
+  Terminal
 } from 'lucide-react';
 import { Subject } from '../types';
 
@@ -35,6 +41,12 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Globe,
   Lightbulb,
   FolderKanban,
+  Boxes,
+  BrainCircuit,
+  HeartHandshake,
+  Sigma,
+  Cpu,
+  Terminal,
 };
 
 export const SubjectCard: React.FC<SubjectCardProps> = ({ subject, onClick }) => {
@@ -70,8 +82,8 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({ subject, onClick }) =>
               </span>
             ) : null}
             {subject.credits !== undefined && subject.credits > 0 ? (
-              <span className="text-[11px] text-[#A8A29E] font-medium">
-                {subject.credits} Credits
+              <span className="text-[11px] text-[#A8A29E] font-medium whitespace-nowrap">
+                {subject.credits} {subject.credits === 1 ? 'Credit' : 'Credits'}
               </span>
             ) : null}
           </div>

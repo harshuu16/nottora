@@ -41,7 +41,7 @@ export const RecentMaterials: React.FC<RecentMaterialsProps> = ({
             </span>
             <span className="text-xs text-[#A8A29E]">·</span>
             <span className="text-xs text-[#78716C]">
-              {context.branchCode} · Year {context.year} · Sem {context.semester}
+              {context.branchCode} · {context.year === 1 && context.branchCode === 'B.Tech CSE' ? 'Year 1' : `Year ${context.year} · Sem ${context.semester}`}
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold font-editorial text-[#1C1917] tracking-tight">

@@ -2,97 +2,127 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://nottora.vercel.app/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/category/notes</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/category/important-questions</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/category/pyqs</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/category/lab-manuals</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/communication-skills</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/chemistry</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/engineering-physics</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/engineering-mathematics-ii</loc>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/beee</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/engineering-mathematics</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/mpws</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/c-programming</loc>
-    <lastmod>2026-10-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nottora.vercel.app/subject/language-lab</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/wpl</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nottora.vercel.app/subject/design-thinking</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nottora.vercel.app/subject/non-syllabus-project</loc>
-    <lastmod>2026-10-27</lastmod>
+    <loc>https://nottora.vercel.app/subject/object-oriented-programming</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/ai-programming-python</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/human-values-and-ethics</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/numerical-verbal-ability-1</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/idea-lab-workshop</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/subject/programming-foundation</loc>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -229,12 +259,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nottora.vercel.app/material/766a6e49-80d1-4688-8436-57ae749c1ada</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nottora.vercel.app/material/8fb57618-26bc-43f8-aee6-9483fa6b9dfd</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
@@ -265,14 +289,188 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nottora.vercel.app/material/b50df070-933a-462e-b483-37089addbe2d</loc>
+    <loc>https://nottora.vercel.app/material/8291df56-4291-484a-8a37-9285bb055e75</loc>
     <lastmod>2026-10-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nottora.vercel.app/material/8291df56-4291-484a-8a37-9285bb055e75</loc>
-    <lastmod>2026-10-27</lastmod>
+    <loc>https://nottora.vercel.app/material/351e8c8e-962d-4fba-a561-45c6486452de</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/70a3b830-d38d-4589-8f2f-989dc601d79f</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/fb36576f-2cc1-493c-b104-af204075d868</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/1b2f4820-f5fa-4f34-addb-33d5719693d7</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/f0946e36-f71b-42df-b090-7bb5e4ec7386</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/bbf959b0-bc77-486a-b5fc-81472c22d0e4</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/8880f7b9-9448-45d3-97da-b30f3e0c4279</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/fa12aeb4-135d-41b0-b720-75a61c78dfb2</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/e1f46712-5d3c-47d3-b6b4-ee4dea087fdd</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/75b41cae-e0d5-4235-9c6e-bb6c30a5e3aa</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/5f1f5928-160b-4694-8fb7-2f6bd96d74f6</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/803c4aa1-d4e9-4631-8a1a-6eae1037bffe</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/aba5a10f-edb0-4016-93cc-6f21c48f8914</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/abad34c5-6f9b-47d2-8f41-157f8ef951ad</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/34774f75-417e-4e74-b383-4d68762c0366</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/469e8476-a787-41cb-9cad-164eec0e4f6b</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/9bab1322-1b13-4792-a549-b49ee811236c</loc>
+    <lastmod>2026-11-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/2702bc1a-6dbf-4a7a-a232-1387a98a8dbf</loc>
+    <lastmod>2026-11-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/c8918cb3-4524-4c5a-b7ff-862daf9ef6b8</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/b67c9eac-b5fb-4236-ac38-b021974f3be9</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/63e79b31-2f98-440b-aab4-989fb76653df</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/c20ac1aa-73a8-4f29-8039-88fe5b391faa</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/4c2097f3-18cb-4480-9d15-cba75e65abb5</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/3dd9e2b2-b74a-47c0-beb9-7809d945cc80</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/34540ed5-36ae-4d93-a5fb-dd1803af1cb7</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/2788f881-6f06-4f23-9506-7463096f002d</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/c8d2094a-6a23-410a-90f4-e46b5c265f4e</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/27a8057d-2aa3-4af3-a4ca-73a25c820c7a</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/9c0c4e95-a496-4af7-8ccb-975b9c43f0e3</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nottora.vercel.app/material/1586cd8d-8944-46a8-87cb-b2cf45cf27e8</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

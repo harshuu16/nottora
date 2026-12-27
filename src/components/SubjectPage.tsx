@@ -195,7 +195,9 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
               </span>
             </>
           )}
-          <span className="ml-1 text-[#A8A29E]">· Sem {subject.semester}</span>
+          <span className="ml-1 text-[#A8A29E]">
+            · {subject.year === 1 && subject.branch === 'B.Tech CSE' ? 'Year 1' : `Sem ${subject.semester}`}
+          </span>
         </nav>
       </div>
 
@@ -215,7 +217,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
               ) : null}
               {subject.credits !== undefined && subject.credits > 0 ? (
                 <span className="text-xs text-[#78716C] bg-[#F5F2EB] px-2 py-0.5 rounded border border-[#E5E0D5]">
-                  {subject.credits} Credits Course
+                  {subject.credits} {subject.credits === 1 ? 'Credit' : 'Credits'} Course
                 </span>
               ) : null}
               <span className="text-xs text-[#78716C]">
@@ -352,7 +354,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
             <div className="flex items-center gap-2 mb-0.5">
               <h4 className="text-sm font-bold text-[#9A3412]">Materials Coming Soon</h4>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] font-semibold">
-                {subject.branch} · Year {subject.year} · Sem {subject.semester}
+                {subject.branch} · {subject.year === 1 && subject.branch === 'B.Tech CSE' ? 'Year 1' : `Year ${subject.year} · Sem ${subject.semester}`}
               </span>
             </div>
             <p className="text-xs text-[#9A3412]/80 leading-relaxed">

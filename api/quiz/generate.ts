@@ -14,13 +14,6 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const forwarded = req.headers?.['x-forwarded-for'];
-  const clientIp = Array.isArray(forwarded)
-    ? forwarded[0]
-    : typeof forwarded === 'string'
-    ? forwarded.split(',')[0].trim()
-    : req.socket?.remoteAddress || '';
-
-  const result = await handleQuizGenerate(req.body, clientIp);
+  const result = await handleQuizGenerate(req.body);
   res.status(result.status).json(result.body);
 }

@@ -36,6 +36,7 @@ import {
   adminToggleMaterialPublished,
   adminDeleteMaterial,
   adminEditMaterial,
+  adminEnsureCanonicalYear1Subjects,
   AdminMaterialRecord,
   AdminUploadInput,
   isValidUuid,
@@ -166,30 +167,21 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    let cancelled = false;
     const loadHierarchy = async () => {
       try {
         const fetchedColleges = await fetchColleges();
-        if (cancelled) return;
         setColleges(fetchedColleges);
-        const targetCollegeId = selectedCollegeId || fetchedColleges[0]?.id || '';
         if (fetchedColleges.length > 0 && !selectedCollegeId) {
           setSelectedCollegeId(fetchedColleges[0].id);
         }
 
-        const fetchedBranches = await fetchBranches(targetCollegeId || undefined);
-        if (cancelled) return;
+        const fetchedBranches = await fetchBranches(fetchedColleges[0]?.id);
         setBranches(fetchedBranches);
-        const targetBranchId =
-          fetchedBranches.some((b) => b.id === selectedBranchId)
-            ? selectedBranchId
-            : fetchedBranches[0]?.id || '';
-        if (fetchedBranches.length > 0 && targetBranchId !== selectedBranchId) {
-          setSelectedBranchId(targetBranchId);
+        if (fetchedBranches.length > 0 && !selectedBranchId) {
+          setSelectedBranchId(fetchedBranches[0].id);
         }
 
-        const fetchedSemesters = await fetchSemesters(targetBranchId || undefined);
-        if (cancelled) return;
+        const fetchedSemesters = await fetchSemesters(fetchedBranches[0]?.id);
         setSemesters(fetchedSemesters);
       } catch (err) {
         console.warn('[Admin Hierarchy Load Error]', err);
@@ -197,9 +189,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     };
 
     loadHierarchy();
-    return () => {
-      cancelled = true;
-    };
   }, [isOpen, selectedCollegeId, selectedBranchId]);
 
   // Load authoritative database subjects directly from Supabase to guarantee exact UUIDs
@@ -210,6 +199,15 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       const client = getSupabase();
       if (!client) return;
       try {
+        if (adminUser) {
+          const sem1 = semesters.find((s) => s.semester_number === 1);
+          const ensured = await adminEnsureCanonicalYear1Subjects(sem1?.id);
+          if (ensured.length > 0) {
+            setDbSubjects(ensured);
+            return;
+          }
+        }
+
         const { data } = await client
           .from('subjects')
           .select('id, name, code, slug, semester_id, credits, icon_name')
@@ -223,19 +221,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     };
 
     loadDbSubjects();
-  }, [isOpen]);
+  }, [isOpen, adminUser, semesters]);
 
-  // Canonical Semester 1 subjects for PCE B.Tech CSE (Autonomous)
-  // 1. Communication Skills — 261FY507
-  // 2. Chemistry — 261FY101
-  // 3. BEEE — 261CR104
-  // 4. Mathematics / Engineering Mathematics — 261FY103
-  // 5. MPWS — 261FY629
-  // 6. C Programming / Programming in C — 261FY106
-  // 7. Language Lab — 261FY526
-  // 8. WPL — 261CR124
-  // 9. Design Thinking (DT) — DO NOT INVENT A CODE
-  // 10. Non-Syllabus Project (NSP) — DO NOT INVENT A CODE
+  // Canonical Year 1 subjects for PCE B.Tech CSE (Autonomous)
   const CANONICAL_SEMESTER_1_ADMIN_SUBJECTS = useMemo(() => [
     {
       id: '261FY507',
@@ -244,7 +232,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       displayName: 'Communication Skills (261FY507)',
       slug: 'communication-skills',
       fallbackUuid: '83daf8a2-62a3-42a3-8149-2e9a5e10cd50',
-      aliases: ['1fy1-05', 'communication-skills', 'communication skills', '261fy507'],
+      aliases: ['1fy1-05', '1fy1-04', 'communication-skills', 'communication skills', '261fy507'],
     },
     {
       id: '261FY101',
@@ -267,9 +255,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     {
       id: '261FY103',
       code: '261FY103',
-      name: 'Mathematics',
+      name: 'Engineering Mathematics',
       displayName: 'Engineering Mathematics (261FY103)',
-      slug: 'mathematics',
+      slug: 'engineering-mathematics',
       fallbackUuid: '7112bf1f-43a4-4ee0-8a90-303de1fb05bc',
       aliases: ['1fy2-01', 'mathematics', 'engineering mathematics', 'engineering-mathematics', '261fy103'],
     },
@@ -280,110 +268,212 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       displayName: 'MPWS (261FY629)',
       slug: 'mpws',
       fallbackUuid: '2d6358b4-e5c5-47f3-bb7e-e6cf5097ed9f',
-      aliases: ['1fy4-21', 'mpws', 'manufacturing practices workshop', '261fy629'],
+      aliases: ['1fy4-21', '1fy3-20', 'mpws', 'manufacturing practices workshop', '261fy629'],
     },
     {
       id: '261FY106',
       code: '261FY106',
       name: 'C Programming',
-      displayName: 'Programming in C (261FY106)',
+      displayName: 'C Programming (261FY106)',
       slug: 'c-programming',
       fallbackUuid: '4d45360f-ab27-4a7b-a63f-89ce15aab471',
       aliases: ['1fy3-06', 'c-programming', 'programming in c', 'programming-in-c', '261fy106'],
     },
     {
-      id: '261FY526',
-      code: '261FY526',
-      name: 'Language Lab',
-      displayName: 'Language Lab (261FY526)',
-      slug: 'language-lab',
-      fallbackUuid: '26100526-0000-4000-8000-000000000526',
-      aliases: ['language-lab', 'language lab', '261fy526'],
-    },
-    {
       id: '261CR124',
       code: '261CR124',
       name: 'WPL',
-      displayName: 'Web Programming Lab (WPL) (261CR124)',
+      displayName: 'WPL (261CR124)',
       slug: 'wpl',
       fallbackUuid: '26100124-0000-4000-8000-000000000124',
       aliases: ['wpl', 'web-programming-lab', 'web programming lab', '261cr124'],
     },
     {
       id: 'design-thinking',
-      code: '', // DO NOT INVENT A CODE
+      code: '',
       name: 'Design Thinking',
       displayName: 'Design Thinking (DT)',
       slug: 'design-thinking',
+      fallbackUuid: '158da6bb-cce0-4553-84d6-7d96bb54fe47',
       aliases: ['design-thinking', 'design thinking', 'dt'],
     },
     {
-      id: 'engineering-physics',
-      code: '1FY2-02',
+      id: 'PC262FY1-02',
+      code: 'PC262FY1-02',
       name: 'Engineering Physics',
-      displayName: 'Engineering Physics (1FY2-02)',
+      displayName: 'Engineering Physics (PC262FY1-02 · 6 Units)',
       slug: 'engineering-physics',
+      unitCount: 6,
       fallbackUuid: '98ce7c13-b3ad-4112-9c93-96df0c42e91c',
-      aliases: ['1fy2-02', 'engineering-physics', 'physics', 'engineering physics'],
+      aliases: ['pc262fy1-02', '1fy2-02', 'engineering-physics', 'physics', 'engineering physics'],
     },
     {
-      id: 'non-syllabus-project',
-      code: '', // DO NOT INVENT A CODE
-      name: 'Non-Syllabus Project',
-      displayName: 'Non-Syllabus Project (NSP)',
-      slug: 'non-syllabus-project',
-      fallbackUuid: '30d211c6-3e3a-47c5-a9ab-cdc4bb89d989', // Existing row in database
-      aliases: ['1fy3-08', 'nsp', 'non-syllabus-project', 'non-syllabus project', 'non syllabus project'],
+      id: 'PC262FY1-03',
+      code: 'PC262FY1-03',
+      name: 'Engineering Mathematics-II',
+      displayName: 'Engineering Mathematics-II (PC262FY1-03 · 5 Units)',
+      slug: 'engineering-mathematics-ii',
+      unitCount: 5,
+      aliases: ['pc262fy1-03', 'engineering-mathematics-ii', 'engineering mathematics-ii', 'engineering mathematics ii', 'mathematics-ii', 'maths-ii'],
+    },
+    {
+      id: 'PC262CR1-04',
+      code: 'PC262CR1-04',
+      name: 'Object Oriented Programming',
+      displayName: 'Object Oriented Programming (PC262CR1-04 · 5 Units)',
+      slug: 'object-oriented-programming',
+      unitCount: 5,
+      aliases: ['pc262cr1-04', 'object-oriented-programming', 'object oriented programming', 'oop', 'oops'],
+    },
+    {
+      id: 'PC262CR1-05',
+      code: 'PC262CR1-05',
+      name: 'Foundations of AI Programming using Python',
+      displayName: 'Foundations of AI Programming using Python (PC262CR1-05 · 5 Units)',
+      slug: 'ai-programming-python',
+      unitCount: 5,
+      aliases: ['pc262cr1-05', 'ai-programming-python', 'foundations-of-ai-programming-using-python', 'foundations of ai programming using python', 'ai python'],
+    },
+    {
+      id: 'PC262FY4-06',
+      code: 'PC262FY4-06',
+      name: 'Human Values and Ethics',
+      displayName: 'Human Values and Ethics (PC262FY4-06 · 5 Units)',
+      slug: 'human-values-and-ethics',
+      unitCount: 5,
+      aliases: ['pc262fy4-06', 'human-values-and-ethics', 'human values and ethics', 'human values', 'hve', 'uhv'],
+    },
+    {
+      id: 'PC262FY5-26',
+      code: 'PC262FY5-26',
+      name: 'Numerical and Verbal Ability-I',
+      displayName: 'Numerical and Verbal Ability-I (PC262FY5-26 · 5 Units)',
+      slug: 'numerical-verbal-ability-1',
+      unitCount: 5,
+      aliases: ['pc262fy5-26', 'numerical-verbal-ability-1', 'numerical and verbal ability-i', 'numerical & verbal ability i', 'numerical and verbal ability i', 'nva-i'],
+    },
+    {
+      id: 'PC262FY6-28',
+      code: 'PC262FY6-28',
+      name: 'IDEA Lab Workshop',
+      displayName: 'IDEA Lab Workshop (PC262FY6-28 · 5 Units)',
+      slug: 'idea-lab-workshop',
+      unitCount: 5,
+      aliases: ['pc262fy6-28', 'idea-lab-workshop', 'idea lab workshop', 'idea lab'],
+    },
+    {
+      id: 'PC262FY6-31',
+      code: 'PC262FY6-31',
+      name: 'Programming Foundation Course',
+      displayName: 'Programming Foundation Course (PC262FY6-31 · 6 Units)',
+      slug: 'programming-foundation',
+      unitCount: 6,
+      aliases: ['pc262fy6-31', 'programming-foundation', 'programming foundation', 'programming foundation course', 'programming-foundation-course'],
     },
   ], []);
 
+  const REMOVED_YEAR_1_SUBJECT_KEYS = useMemo(
+    () =>
+      new Set([
+        'language-lab',
+        'language lab',
+        '261fy526',
+        'non-syllabus-project',
+        'non-syllabus project',
+        'non syllabus project',
+        '1fy3-08',
+        'nsp',
+      ]),
+    []
+  );
 
-  // Compute availableSubjectOptions: guarantees all canonical subjects mapped to authentic public.subjects.id
+  // Compute availableSubjectOptions: guarantees all canonical Year 1 subjects appear and map cleanly to public.subjects.id
   const availableSubjectOptions = useMemo(() => {
     if (selectedSemesterNumber === 1) {
+      const semObj = semesters.find((s) => s.semester_number === 1);
       const options: Array<{
-        id: string; // The authentic public.subjects.id UUID
+        id: string;
         uuid: string;
         slug: string;
         name: string;
         displayName: string;
         code: string;
         shortName: string;
+        unitCount: number;
       }> = [];
 
-      // Link each canonical subject to authentic dbSubjects row
-      for (const canonical of CANONICAL_SEMESTER_1_ADMIN_SUBJECTS) {
-        const dbMatch = dbSubjects.find((dbs) => {
-          if (dbs.slug && dbs.slug.toLowerCase() === canonical.slug.toLowerCase()) return true;
-          if (canonical.code && dbs.code && dbs.code.toLowerCase() === canonical.code.toLowerCase()) return true;
-          const lowerName = dbs.name?.toLowerCase() || '';
-          if (lowerName === canonical.name.toLowerCase()) return true;
-          return canonical.aliases.some((alias) =>
+      const matchesCanonical = (dbs: DbSubject, canonical: (typeof CANONICAL_SEMESTER_1_ADMIN_SUBJECTS)[number]) => {
+        if (dbs.slug && dbs.slug.toLowerCase() === canonical.slug.toLowerCase()) return true;
+        if (canonical.code && dbs.code && dbs.code.toLowerCase() === canonical.code.toLowerCase()) return true;
+        const lowerName = dbs.name?.toLowerCase() || '';
+        if (lowerName === canonical.name.toLowerCase()) return true;
+        return canonical.aliases.some(
+          (alias) =>
             (dbs.code && dbs.code.toLowerCase() === alias) ||
             (dbs.slug && dbs.slug.toLowerCase() === alias) ||
             lowerName === alias
-          );
-        });
+        );
+      };
 
-        // ONLY include options that have a genuine public.subjects.id from Supabase
+      // Link each canonical subject to its authentic dbSubjects row (preferring Sem 1 row), or expose canonical fallback
+      for (const canonical of CANONICAL_SEMESTER_1_ADMIN_SUBJECTS) {
+        const matchedSubjectMeta = subjects.find(
+          (s) =>
+            s.slug === canonical.slug ||
+            (canonical.code && s.code === canonical.code) ||
+            s.name.toLowerCase() === canonical.name.toLowerCase()
+        );
+        const unitCount =
+          ('unitCount' in canonical && typeof canonical.unitCount === 'number'
+            ? canonical.unitCount
+            : matchedSubjectMeta?.units?.length) || 5;
+
+        const dbMatch =
+          (semObj
+            ? dbSubjects.find((dbs) => dbs.semester_id === semObj.id && matchesCanonical(dbs, canonical))
+            : undefined) || dbSubjects.find((dbs) => matchesCanonical(dbs, canonical));
+
         if (dbMatch && isValidUuid(dbMatch.id)) {
           options.push({
-            id: dbMatch.id, // REAL UUID from public.subjects.id
+            id: dbMatch.id,
             uuid: dbMatch.id,
             slug: dbMatch.slug || canonical.slug,
             name: canonical.name,
             displayName: canonical.displayName,
-            code: dbMatch.code || canonical.code || '',
+            code: canonical.code || dbMatch.code || '',
             shortName: canonical.name,
+            unitCount,
+          });
+        } else {
+          const fallbackId = canonical.fallbackUuid || canonical.slug;
+          options.push({
+            id: fallbackId,
+            uuid: fallbackId,
+            slug: canonical.slug,
+            name: canonical.name,
+            displayName: canonical.displayName,
+            code: canonical.code || '',
+            shortName: canonical.name,
+            unitCount,
           });
         }
       }
 
-      // If any DB subjects belong to Semester 1 but weren't in canonical list, include them as well
-      const semObj = semesters.find((s) => s.semester_number === 1);
+      // Include any extra DB subjects belonging to Semester 1 except removed subjects
       if (semObj) {
         for (const dbs of dbSubjects) {
+          const codeL = (dbs.code || '').toLowerCase().trim();
+          const slugL = (dbs.slug || '').toLowerCase().trim();
+          const nameL = (dbs.name || '').toLowerCase().trim();
+          if (
+            REMOVED_YEAR_1_SUBJECT_KEYS.has(codeL) ||
+            REMOVED_YEAR_1_SUBJECT_KEYS.has(slugL) ||
+            REMOVED_YEAR_1_SUBJECT_KEYS.has(nameL)
+          ) {
+            continue;
+          }
           if (dbs.semester_id === semObj.id && !options.some((o) => o.id === dbs.id)) {
+            const extraMeta = subjects.find((s) => s.slug === dbs.slug || s.code === dbs.code);
             options.push({
               id: dbs.id,
               uuid: dbs.id,
@@ -392,6 +482,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               displayName: dbs.code ? `${dbs.name} (${dbs.code})` : dbs.name,
               code: dbs.code || '',
               shortName: dbs.name,
+              unitCount: extraMeta?.units?.length || 5,
             });
           }
         }
@@ -404,16 +495,20 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     const semObj = semesters.find((s) => s.semester_number === selectedSemesterNumber);
     const filteredDb = semObj ? dbSubjects.filter((dbs) => dbs.semester_id === semObj.id) : dbSubjects;
 
-    return filteredDb.map((dbs) => ({
-      id: dbs.id,
-      uuid: dbs.id,
-      slug: dbs.slug || dbs.id,
-      name: dbs.name,
-      displayName: dbs.code ? `${dbs.name} (${dbs.code})` : dbs.name,
-      code: dbs.code || '',
-      shortName: dbs.name,
-    }));
-  }, [selectedSemesterNumber, CANONICAL_SEMESTER_1_ADMIN_SUBJECTS, dbSubjects, semesters]);
+    return filteredDb.map((dbs) => {
+      const meta = subjects.find((s) => s.slug === dbs.slug || s.code === dbs.code);
+      return {
+        id: dbs.id,
+        uuid: dbs.id,
+        slug: dbs.slug || dbs.id,
+        name: dbs.name,
+        displayName: dbs.code ? `${dbs.name} (${dbs.code})` : dbs.name,
+        code: dbs.code || '',
+        shortName: dbs.name,
+        unitCount: meta?.units?.length || 5,
+      };
+    });
+  }, [selectedSemesterNumber, CANONICAL_SEMESTER_1_ADMIN_SUBJECTS, REMOVED_YEAR_1_SUBJECT_KEYS, dbSubjects, semesters, subjects]);
 
   // Helper to map any selected subject value (slug, code, name, or UUID) to its real database UUID
   const getSubjectDatabaseUuid = useCallback((inputVal: string): { uuid: string; slug: string; name: string } | null => {
@@ -444,7 +539,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     return null;
   }, [availableSubjectOptions, dbSubjects]);
 
-  // Set default subject and synchronize selectedSubjectId so it is always a valid database UUID
+  // Set default subject and synchronize selectedSubjectId
   useEffect(() => {
     if (!selectedSubjectId) {
       if (availableSubjectOptions.length > 0) {
@@ -545,8 +640,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         setReports((prev) =>
           prev.map((r) => (r.id === reportId ? { ...r, status: nextStatus } : r))
         );
-      } else if (String(reportId).startsWith('offline_')) {
-        // Offline-only reports live in localStorage
+      } else {
+        // Also update local copy if offline
         try {
           const localSaved = JSON.parse(localStorage.getItem('nottora_problem_reports') || '[]');
           const updated = localSaved.map((r: any) =>
@@ -559,8 +654,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         } catch {
           // ignore
         }
-      } else {
-        alert(`Could not update report status: ${error.message}`);
       }
     } catch (err) {
       console.warn('[Update Report Status Error]', err);
@@ -640,15 +733,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     setUploadSuccess(null);
 
     try {
-      // 1. Verify and map Subject ID to real database UUID
+      // 1. Verify and map Subject ID to real database UUID (or pass canonical slug/id for auto-registration)
+      const selectedOption = availableSubjectOptions.find(
+        (s) => s.uuid === selectedSubjectId || s.id === selectedSubjectId || s.slug === selectedSubjectId
+      );
       const subjectMapping = getSubjectDatabaseUuid(selectedSubjectId);
-      const verifiedSubjectUuid = subjectMapping?.uuid || (isValidUuid(selectedSubjectId) ? selectedSubjectId : null);
-
-      if (!verifiedSubjectUuid || !isValidUuid(verifiedSubjectUuid)) {
-        setUploadError(`Could not resolve subject "${selectedSubjectId}" to a valid database UUID. Please re-select a course.`);
-        setIsUploading(false);
-        return;
-      }
+      const resolvedSubjectIdentifier =
+        subjectMapping?.uuid ||
+        (isValidUuid(selectedSubjectId) ? selectedSubjectId : selectedOption?.slug || selectedSubjectId);
 
       // 2. Verify College UUID
       const collegeObj = colleges.find((c) => c.id === selectedCollegeId || c.slug === selectedCollegeId);
@@ -669,8 +761,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         branch_slug: branchObj?.slug || 'btech-cse',
         semester_id: verifiedSemesterId,
         semester_slug: semesterObj?.slug || `sem-${selectedSemesterNumber}`,
-        subject_id: verifiedSubjectUuid,
-        subject_slug: subjectMapping?.slug || 'subject',
+        subject_id: resolvedSubjectIdentifier,
+        subject_slug: subjectMapping?.slug || selectedOption?.slug || 'subject',
         category: selectedCategory,
         title: title.trim(),
         unit: unit ? parseInt(unit, 10) : null,
@@ -680,6 +772,12 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       };
 
       const result = await adminUploadMaterial(payload, selectedFile);
+
+      // Refresh dbSubjects in case a new canonical subject was auto-registered during upload
+      const sem1 = semesters.find((s) => s.semester_number === 1);
+      adminEnsureCanonicalYear1Subjects(sem1?.id).then((ensured) => {
+        if (ensured.length > 0) setDbSubjects(ensured);
+      }).catch(() => {});
 
       setUploadSuccess(`Successfully uploaded "${result.title}" to private storage bucket!`);
       // Reset form
@@ -1156,7 +1254,16 @@ WHERE email = 'YOUR_EMAIL_HERE';`}
                           id="select-subject"
                           required
                           value={selectedSubjectId}
-                          onChange={(e) => setSelectedSubjectId(e.target.value)}
+                          onChange={(e) => {
+                            const nextId = e.target.value;
+                            setSelectedSubjectId(nextId);
+                            const nextOpt = availableSubjectOptions.find(
+                              (s) => s.uuid === nextId || s.id === nextId
+                            );
+                            if (unit && nextOpt && parseInt(unit, 10) > nextOpt.unitCount) {
+                              setUnit('');
+                            }
+                          }}
                           className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E0D9CC] rounded-xl text-xs font-semibold text-[#1C1917] focus:outline-none focus:border-[#C2410C]"
                         >
                           {availableSubjectOptions.map((s) => (
@@ -1227,11 +1334,19 @@ WHERE email = 'YOUR_EMAIL_HERE';`}
                           className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E0D9CC] rounded-xl text-xs text-[#1C1917] focus:outline-none focus:border-[#C2410C]"
                         >
                           <option value="">No specific unit / Entire syllabus</option>
-                          <option value="1">Unit 1</option>
-                          <option value="2">Unit 2</option>
-                          <option value="3">Unit 3</option>
-                          <option value="4">Unit 4</option>
-                          <option value="5">Unit 5</option>
+                          {Array.from(
+                            {
+                              length:
+                                availableSubjectOptions.find(
+                                  (s) => s.uuid === selectedSubjectId || s.id === selectedSubjectId
+                                )?.unitCount || 5,
+                            },
+                            (_, i) => i + 1
+                          ).map((n) => (
+                            <option key={n} value={String(n)}>
+                              Unit {n}
+                            </option>
+                          ))}
                         </select>
                       </div>
 
@@ -1899,11 +2014,19 @@ NOTIFY pgrst, 'reload schema';`;
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E0D9CC] rounded-xl text-xs text-[#1C1917] focus:outline-none focus:border-[#C2410C]"
                   >
                     <option value="">No unit / Entire course</option>
-                    <option value="1">Unit 1</option>
-                    <option value="2">Unit 2</option>
-                    <option value="3">Unit 3</option>
-                    <option value="4">Unit 4</option>
-                    <option value="5">Unit 5</option>
+                    {Array.from(
+                      {
+                        length:
+                          availableSubjectOptions.find(
+                            (s) => s.uuid === editSubjectId || s.id === editSubjectId
+                          )?.unitCount || 6,
+                      },
+                      (_, i) => i + 1
+                    ).map((n) => (
+                      <option key={n} value={String(n)}>
+                        Unit {n}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
