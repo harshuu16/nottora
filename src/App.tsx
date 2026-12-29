@@ -32,7 +32,6 @@ import { FlashcardsPage } from './components/FlashcardsPage';
 import { MaterialModal } from './components/MaterialModal';
 import { SearchModal } from './components/SearchModal';
 import { BookmarksDrawer } from './components/BookmarksDrawer';
-import { AcademicContextModal } from './components/AcademicContextModal';
 import { ReportProblemModal } from './components/ReportProblemModal';
 import { useTheme } from './lib/theme';
 import { AdminPortalModal } from './components/AdminPortalModal';
@@ -49,20 +48,7 @@ import {
 } from './lib/router';
 import { useSeoMetadata } from './lib/seo';
 
-const SAVED_CONTEXT_STORAGE_KEY = 'nottora_academic_context';
-
 const getInitialSavedContext = (): AcademicContext => {
-  try {
-    const saved = localStorage.getItem(SAVED_CONTEXT_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && parsed.branchCode && parsed.year !== undefined && parsed.semester !== undefined) {
-        return parsed;
-      }
-    }
-  } catch {
-    // ignore
-  }
   return CURRENT_CONTEXT;
 };
 
@@ -70,8 +56,8 @@ export default function App() {
   // Theme management & synchronization
   useTheme();
 
-  // Academic hierarchy context (restored from localStorage if previously chosen)
-  const [context, setContext] = useState<AcademicContext>(getInitialSavedContext);
+  // Academic hierarchy context (locked to active cohort while selector modal is disabled)
+  const [context] = useState<AcademicContext>(getInitialSavedContext);
 
   // Dynamic Subjects & Materials loaded from Supabase backend (with strict hierarchy isolation)
   const [subjects, setSubjects] = useState<Subject[]>(() => {
@@ -91,7 +77,6 @@ export default function App() {
 
   // Search state in Hero
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
-  const [selectedHeroCategory, setSelectedHeroCategory] = useState<MaterialCategory | 'all'>('all');
 
   // Modals & Drawers state (synced with browser history)
   const [activeMaterial, setActiveMaterial] = useState<Material | null>(null);
@@ -99,7 +84,6 @@ export default function App() {
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [searchModalInitialQuery, setSearchModalInitialQuery] = useState('');
   const [isBookmarksDrawerOpen, setIsBookmarksDrawerOpen] = useState(false);
-  const [isContextModalOpen, setIsContextModalOpen] = useState(false);
 
   // Protected Admin Portal state (accessible via /admin, #admin, ?admin=true, or shortcut)
   const [isAdminPortalOpen, setIsAdminPortalOpen] = useState(false);
@@ -283,44 +267,6 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Save updated academic context, immediately clear old content, and fetch new cohort data
-  const handleSaveContext = useCallback(async (newCtx: AcademicContext) => {
-    setContext(newCtx);
-    try {
-      localStorage.setItem(SAVED_CONTEXT_STORAGE_KEY, JSON.stringify(newCtx));
-    } catch {
-      // ignore
-    }
-
-    // 1. Clear old displayed content IMMEDIATELY
-    setSubjects([]);
-    setMaterials([]);
-    setActiveMaterial(null);
-    setIsPdfViewerOpen(false);
-
-    // If currently on a subject page, navigate home to avoid showing stale subject
-    if (view.type === 'subject') {
-      setView({ type: 'home' });
-      replaceRoute({
-        view: { type: 'home' },
-        materialId: null,
-        isPdfViewerOpen: false,
-        isSearchOpen: false,
-        isAdminOpen: false,
-        internalStep: (window.history.state?.internalStep || 0) + 1,
-      }, '/');
-    }
-
-    addToast(
-      'info',
-      'Academic Context Updated',
-      `Active Cohort: ${newCtx.collegeShort} · ${newCtx.branchCode} · Year ${newCtx.year} · Sem ${newCtx.semester}`
-    );
-
-    // 2. Fetch content strictly for the newly selected hierarchy
-    await refreshAcademicData(newCtx);
-  }, [view, refreshAcademicData, addToast]);
-
   // Toggle Bookmark
   const handleToggleBookmark = (id: string) => {
     setBookmarkedIds((prev) => {
@@ -398,12 +344,9 @@ export default function App() {
     return counts;
   }, [materials]);
 
-  // Filtered materials on homepage if hero search or category filter active
+  // Filtered materials on homepage when hero search is active
   const filteredHomeMaterials = useMemo(() => {
     return materials.filter((m) => {
-      if (selectedHeroCategory !== 'all' && m.category !== selectedHeroCategory) {
-        return false;
-      }
       if (heroSearchQuery.trim()) {
         const q = heroSearchQuery.toLowerCase().trim();
         const searchable = `${m.title} ${m.subjectName} ${m.topic} ${m.description} unit ${m.unitNumber || ''}`.toLowerCase();
@@ -411,7 +354,7 @@ export default function App() {
       }
       return true;
     });
-  }, [materials, heroSearchQuery, selectedHeroCategory]);
+  }, [materials, heroSearchQuery]);
 
   // Bookmarked materials objects
   const bookmarkedMaterialsList = useMemo(() => {
@@ -713,7 +656,7 @@ export default function App() {
     <div className="min-h-screen bg-[#FBF9F5] text-[#1C1917] flex flex-col font-sans">
       {/* Global Header */}
       <Header
-        context={context}
+        activeView={view.type}
         onNavigateHome={handleNavigateHome}
         onNavigateSubjects={handleNavigateSubjects}
         onNavigateCategory={handleSelectCategory}
@@ -724,8 +667,6 @@ export default function App() {
           setIsSearchModalOpen(true);
         }}
         onOpenBookmarks={() => setIsBookmarksDrawerOpen(true)}
-        onOpenReportProblem={() => setIsReportProblemOpen(true)}
-        onOpenContextModal={() => setIsContextModalOpen(true)}
         bookmarksCount={bookmarkedIds.size}
       />
 
@@ -733,15 +674,12 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {view.type === 'home' && (
           <div>
-            {/* Compact Hero with Search & Quick Category Filters */}
+            {/* Compact Hero with Search */}
             <Hero
               context={context}
-              onOpenContextModal={() => setIsContextModalOpen(true)}
               searchQuery={heroSearchQuery}
               onSearchChange={setHeroSearchQuery}
               onSearchSubmit={handleHeroSearchSubmit}
-              selectedCategory={selectedHeroCategory}
-              onCategoryChange={setSelectedHeroCategory}
               totalMaterialsCount={materials.length}
             />
 
@@ -796,7 +734,6 @@ export default function App() {
                 subjects={enrichedSubjects}
                 onSelectSubject={(id) => handleSelectSubject(id)}
                 context={context}
-                onOpenContextModal={() => setIsContextModalOpen(true)}
               />
             </div>
 
@@ -845,7 +782,6 @@ export default function App() {
             bookmarkedIds={bookmarkedIds}
             onToggleBookmark={handleToggleBookmark}
             context={context}
-            onOpenContextModal={() => setIsContextModalOpen(true)}
           />
         )}
 
@@ -873,6 +809,7 @@ export default function App() {
         onNavigateQuiz={handleNavigateQuiz}
         onNavigateFlashcards={handleNavigateFlashcards}
         onSelectSubject={(id) => handleSelectSubject(id)}
+        onOpenReportProblem={() => setIsReportProblemOpen(true)}
       />
 
       {/* Reader / Document Detail Preview Modal */}
@@ -910,14 +847,6 @@ export default function App() {
         onDownloadMaterial={handleDownload}
         onRemoveBookmark={handleToggleBookmark}
         onClearAll={() => setBookmarkedIds(new Set())}
-      />
-
-      {/* Academic Context Switcher Modal */}
-      <AcademicContextModal
-        isOpen={isContextModalOpen}
-        onClose={() => setIsContextModalOpen(false)}
-        currentContext={context}
-        onSaveContext={handleSaveContext}
       />
 
       {/* Report a Problem Modal */}

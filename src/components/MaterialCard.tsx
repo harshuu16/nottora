@@ -75,7 +75,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
   return (
     <article
       id={`material-card-${material.id}`}
-      className="group bg-[#FFFFFF] rounded-xl border border-[#EAE5DA] hover:border-[#D6A485] shadow-[0_1px_3px_rgba(28,25,23,0.03)] hover:shadow-[0_4px_16px_rgba(194,65,12,0.08)] transition-all duration-200 flex flex-col justify-between p-4 sm:p-4.5 relative"
+      className="ui-glow-card group bg-[#FFFFFF] rounded-xl border border-[#EAE5DA] shadow-[0_1px_3px_rgba(28,25,23,0.03)] flex flex-col justify-between p-4 sm:p-4.5 relative"
     >
       <div>
         {/* Top Badges Bar: Subject, Category, Unit, PDF Indicator & Bookmark */}
@@ -118,10 +118,10 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
             }}
             title={isBookmarked ? 'Remove from Saved Stash' : 'Save to Study Stash'}
             aria-label={isBookmarked ? 'Remove from Saved Stash' : 'Save to Study Stash'}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer shrink-0 ${
+            className={`ui-glow-btn p-1.5 rounded-md cursor-pointer shrink-0 border border-transparent ${
               isBookmarked
                 ? 'text-[#C2410C] bg-[#FFF7ED]'
-                : 'text-[#A8A29E] hover:text-[#44403C] hover:bg-[#F5F2EB]'
+                : 'text-[#A8A29E]'
             }`}
           >
             <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -166,7 +166,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                 onOpen(material);
               }
             }}
-            className="px-2.5 py-1 text-xs font-medium text-[#44403C] hover:text-[#1C1917] bg-[#F5F2EB] hover:bg-[#EBE6DC] rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+            className="ui-glow-btn px-2.5 py-1 text-xs font-medium text-[#44403C] bg-[#F5F2EB] border border-transparent rounded-lg flex items-center gap-1 cursor-pointer"
             title={`View ${material.title}`}
           >
             <ExternalLink className="w-3 h-3" />
@@ -180,7 +180,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
               e.stopPropagation();
               onDownload(material);
             }}
-            className="px-2.5 py-1 text-xs font-medium text-[#FFFFFF] bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] rounded-lg transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
+            className="ui-glow-btn px-2.5 py-1 text-xs font-medium text-[#FFFFFF] bg-[#C2410C] rounded-lg flex items-center gap-1 shadow-xs cursor-pointer"
           >
             <Download className="w-3 h-3" />
             <span>Download</span>

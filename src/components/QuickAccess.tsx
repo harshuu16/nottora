@@ -77,7 +77,7 @@ export const QuickAccess: React.FC<QuickAccessProps> = ({ onSelectCategory, mate
                   onSelectCategory(item.category);
                 }
               }}
-              className="group text-left p-4 rounded-xl bg-[#FFFFFF] border border-[#EBE7DF] hover:border-[#D6A485] hover:bg-[#FAF7F2] shadow-[0_1px_2px_rgba(28,25,23,0.03)] hover:shadow-[0_4px_16px_rgba(194,65,12,0.08)] transition-all duration-200 cursor-pointer flex flex-col justify-between no-underline"
+              className="ui-glow-card group text-left p-4 rounded-xl bg-[#FFFFFF] border border-[#EBE7DF] cursor-pointer flex flex-col justify-between no-underline"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { MaterialCategory } from '../types';
 
 interface FooterProps {
@@ -8,6 +9,7 @@ interface FooterProps {
   onNavigateQuiz: () => void;
   onNavigateFlashcards: () => void;
   onSelectSubject: (subjectId: string) => void;
+  onOpenReportProblem?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -17,6 +19,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateQuiz,
   onNavigateFlashcards,
   onSelectSubject,
+  onOpenReportProblem,
 }) => {
   return (
     <footer className="mt-20 border-t border-[#EAE5DA] bg-[#F7F4EC] text-[#57534E] text-xs">
@@ -64,7 +67,7 @@ export const Footer: React.FC<FooterProps> = ({
                         onNavigateSubjects();
                       }
                     }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    className="ui-footer-link cursor-pointer text-left block"
                   >
                     Subjects
                   </a>
@@ -78,7 +81,7 @@ export const Footer: React.FC<FooterProps> = ({
                         onNavigateCategory('notes');
                       }
                     }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    className="ui-footer-link cursor-pointer text-left block"
                   >
                     Notes
                   </a>
@@ -92,7 +95,7 @@ export const Footer: React.FC<FooterProps> = ({
                         onNavigateCategory('important-questions');
                       }
                     }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    className="ui-footer-link cursor-pointer text-left block"
                   >
                     Important Questions
                   </a>
@@ -106,7 +109,7 @@ export const Footer: React.FC<FooterProps> = ({
                         onNavigateCategory('pyqs');
                       }
                     }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    className="ui-footer-link cursor-pointer text-left block"
                   >
                     PYQs
                   </a>
@@ -120,7 +123,7 @@ export const Footer: React.FC<FooterProps> = ({
                         onNavigateCategory('lab-manuals');
                       }
                     }}
-                    className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                    className="ui-footer-link cursor-pointer text-left block"
                   >
                     Lab Manuals
                   </a>
@@ -166,10 +169,10 @@ export const Footer: React.FC<FooterProps> = ({
                   { slug: 'communication-skills', label: 'Communication Skills' },
                   { slug: 'chemistry', label: 'Chemistry' },
                   { slug: 'beee', label: 'BEEE' },
-                  { slug: 'engineering-mathematics', label: 'Mathematics' },
+                  { slug: 'engineering-mathematics', label: 'Engineering Mathematics' },
                   { slug: 'engineering-physics', label: 'Engineering Physics' },
                   { slug: 'engineering-mathematics-ii', label: 'Engineering Mathematics-II' },
-                  { slug: 'human-values-and-ethics', label: 'Human Values & Ethics' },
+                  { slug: 'human-values-and-ethics', label: 'Human Values and Ethics' },
                   { slug: 'numerical-verbal-ability-1', label: 'Numerical and Verbal Ability-I' },
                 ].map((sub) => (
                   <li key={sub.slug}>
@@ -181,7 +184,7 @@ export const Footer: React.FC<FooterProps> = ({
                           onSelectSubject(sub.slug);
                         }
                       }}
-                      className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                      className="ui-footer-link cursor-pointer text-left block"
                     >
                       {sub.label}
                     </a>
@@ -215,7 +218,7 @@ export const Footer: React.FC<FooterProps> = ({
                           onSelectSubject(sub.slug);
                         }
                       }}
-                      className="hover:text-[#C2410C] transition-colors cursor-pointer text-left block"
+                      className="ui-footer-link cursor-pointer text-left block"
                     >
                       {sub.label}
                     </a>
@@ -234,11 +237,19 @@ export const Footer: React.FC<FooterProps> = ({
             <span>Permanent academic study repository.</span>
           </div>
 
-          <div className="flex items-center gap-3 text-[11px] font-mono">
-            <span>University Syllabus Aligned</span>
-            <span>·</span>
-            <span>Poornima College of Engineering</span>
-          </div>
+          {onOpenReportProblem && (
+            <div className="flex items-center justify-center sm:justify-end">
+              <button
+                id="footer-report-btn"
+                type="button"
+                onClick={onOpenReportProblem}
+                className="ui-footer-link inline-flex items-center gap-1 font-sans text-xs font-medium text-[#57534E] cursor-pointer"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>Report a Problem</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </footer>

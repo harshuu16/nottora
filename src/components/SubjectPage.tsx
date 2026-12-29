@@ -302,10 +302,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                     handleCategoryClick(tab.id);
                   }
                 }}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer no-underline ${
+                className={`ui-glow-btn px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer no-underline ${
                   isSelected
                     ? 'bg-[#1C1917] text-[#FFFFFF] shadow-sm'
-                    : 'bg-[#FFFFFF] text-[#57534E] hover:bg-[#F2EFE9] border border-[#EBE7DF] hover:text-[#1C1917]'
+                    : 'bg-[#FFFFFF] text-[#57534E] border border-[#EBE7DF]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />

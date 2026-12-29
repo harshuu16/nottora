@@ -314,7 +314,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             id="flashcards-back-btn"
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] hover:text-[#1C1917] hover:border-[#D6A485] transition-colors cursor-pointer"
+            className="ui-glow-btn inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -336,7 +336,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             id="flashcards-shuffle-btn"
             type="button"
             onClick={handleShuffle}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] hover:text-[#C2410C] hover:border-[#FED7AA] transition-colors cursor-pointer"
+            className="ui-glow-btn inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] cursor-pointer"
             title="Shuffle sample cards"
           >
             <Shuffle className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             id="flashcards-reset-btn"
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] hover:text-[#1C1917] hover:border-[#D6A485] transition-colors cursor-pointer"
+            className="ui-glow-btn inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EAE5DA] bg-[#FFFFFF] text-xs font-medium text-[#57534E] cursor-pointer"
             title="Restart from Card 1"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -412,7 +412,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
           onPointerLeave={handlePointerLeave}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="nottora-fc-scene w-full cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] focus-visible:ring-offset-4 focus-visible:ring-offset-transparent rounded-3xl"
+          className="nottora-fc-scene ui-glow-card border border-transparent w-full cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] focus-visible:ring-offset-4 focus-visible:ring-offset-transparent rounded-3xl"
         >
           <div ref={tiltRef} className="nottora-fc-tilt">
             <div className={`nottora-fc-flipper ${isFlipped ? 'is-flipped' : ''}`}>
@@ -519,7 +519,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             type="button"
             onClick={handlePrevious}
             disabled={isFirstCard}
-            className="nottora-fc-nav-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="nottora-fc-nav-btn ui-glow-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 shrink-0" />
             <span>Previous</span>
@@ -529,7 +529,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             id="flashcards-flip-btn"
             type="button"
             onClick={handleFlip}
-            className="nottora-fc-flip-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="nottora-fc-flip-btn ui-glow-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RotateCw className="w-4 h-4 shrink-0" />
             <span>{isFlipped ? 'Question' : 'Flip Card'}</span>
@@ -540,7 +540,7 @@ export const FlashcardsPage: React.FC<FlashcardsPageProps> = ({ onBack }) => {
             type="button"
             onClick={handleNext}
             disabled={isLastCard}
-            className="nottora-fc-nav-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="nottora-fc-nav-btn ui-glow-btn min-h-[48px] px-3 sm:px-5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4 shrink-0" />

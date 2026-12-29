@@ -168,10 +168,10 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
         <button
           type="button"
           onClick={() => setSelectedSubjectId('all')}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer shrink-0 ${
+          className={`ui-glow-btn px-3 py-1.5 rounded-lg font-medium cursor-pointer shrink-0 ${
             selectedSubjectId === 'all'
               ? 'bg-[#1C1917] text-[#FFFFFF]'
-              : 'bg-[#FFFFFF] text-[#57534E] hover:bg-[#F2EFE9] border border-[#EBE7DF]'
+              : 'bg-[#FFFFFF] text-[#57534E] border border-[#EBE7DF]'
           }`}
         >
           All Subjects
@@ -183,10 +183,10 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
               key={sub.id}
               type="button"
               onClick={() => setSelectedSubjectId(sub.id)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer shrink-0 ${
+              className={`ui-glow-btn px-3 py-1.5 rounded-lg font-medium cursor-pointer shrink-0 ${
                 isSelected
                   ? 'bg-[#1C1917] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] text-[#57534E] hover:bg-[#F2EFE9] border border-[#EBE7DF]'
+                  : 'bg-[#FFFFFF] text-[#57534E] border border-[#EBE7DF]'
               }`}
             >
               {sub.name}

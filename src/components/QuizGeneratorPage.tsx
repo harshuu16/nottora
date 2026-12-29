@@ -974,10 +974,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                         id={`quiz-unit-btn-${unit.unitNumber}`}
                         type="button"
                         onClick={() => setSelectedUnit(unit.unitNumber)}
-                        className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                        className={`ui-glow-btn w-full text-left px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer ${
                           isSelected
                             ? 'bg-[#FFF7ED] border-[#FED7AA] text-[#1C1917]'
-                            : 'bg-[#FAF8F5] border-[#EBE6DC] hover:border-[#D1C8B8] text-[#44403C]'
+                            : 'bg-[#FAF8F5] border-[#EBE6DC] text-[#44403C]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -1040,10 +1040,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setQuizMode(opt.id as QuizGenerationMode)}
-                    className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                    className={`ui-glow-btn px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                       quizMode === opt.id
                         ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                        : 'bg-[#FAF8F5] text-[#57534E] border-[#E8E2D5] hover:border-[#D1C8B8]'
+                        : 'bg-[#FAF8F5] text-[#57534E] border-[#E8E2D5]'
                     }`}
                   >
                     {opt.label}
@@ -1063,10 +1063,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                     key={lvl}
                     type="button"
                     onClick={() => setDifficulty(lvl)}
-                    className={`px-2.5 py-2 rounded-xl border text-xs font-semibold capitalize transition-all cursor-pointer ${
+                    className={`ui-glow-btn px-2.5 py-2 rounded-xl border text-xs font-semibold capitalize cursor-pointer ${
                       difficulty === lvl
                         ? 'bg-[#C2410C] text-white border-[#C2410C]'
-                        : 'bg-[#FAF8F5] text-[#57534E] border-[#E8E2D5] hover:border-[#D1C8B8]'
+                        : 'bg-[#FAF8F5] text-[#57534E] border-[#E8E2D5]'
                     }`}
                   >
                     {lvl}
@@ -1148,10 +1148,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setPdfCategoryFilter('notes')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`ui-glow-btn px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border border-transparent ${
                     pdfCategoryFilter === 'notes'
                       ? 'bg-[#1C1917] text-white'
-                      : 'text-[#57534E] hover:text-[#1C1917]'
+                      : 'text-[#57534E]'
                   }`}
                 >
                   Notes ({unitNotesPdfs.length})
@@ -1159,10 +1159,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setPdfCategoryFilter('all')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`ui-glow-btn px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border border-transparent ${
                     pdfCategoryFilter === 'all'
                       ? 'bg-[#1C1917] text-white'
-                      : 'text-[#57534E] hover:text-[#1C1917]'
+                      : 'text-[#57534E]'
                   }`}
                 >
                   All PDFs ({unitAllPdfs.length})
@@ -1196,10 +1196,10 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                           setSelectedMaterialId(mat.id);
                         }
                       }}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                      className={`ui-glow-card p-4 rounded-xl border cursor-pointer flex items-start justify-between gap-3 ${
                         isSelected
                           ? 'bg-[#FFF7ED] border-[#C2410C] shadow-xs'
-                          : 'bg-[#FAF8F5] border-[#EBE6DC] hover:border-[#D6A485] hover:bg-[#FAF7F2]'
+                          : 'bg-[#FAF8F5] border-[#EBE6DC]'
                       }`}
                     >
                       <div className="flex items-start gap-3 min-w-0">
@@ -1260,7 +1260,7 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                             e.stopPropagation();
                             onViewMaterial(mat);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFFFFF] hover:bg-[#EFEAE0] border border-[#E5E0D5] text-[11px] font-semibold text-[#44403C] hover:text-[#1C1917] transition-colors cursor-pointer"
+                          className="ui-glow-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFFFFF] border border-[#E5E0D5] text-[11px] font-semibold text-[#44403C] cursor-pointer"
                           title="Preview PDF inside Nottora viewer"
                         >
                           <Eye className="w-3 h-3" />
@@ -1330,7 +1330,7 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                   type="button"
                   disabled={!selectedMaterial || isGenerating}
                   onClick={handleGenerateQuiz}
-                  className="px-3.5 py-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+                  className="ui-glow-btn px-3.5 py-2 rounded-lg bg-[#C2410C] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-center"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
                   <span>Try Again</span>
@@ -1356,7 +1356,7 @@ export const QuizGeneratorPage: React.FC<QuizGeneratorPageProps> = ({
                 type="button"
                 disabled={!selectedMaterial || isGenerating}
                 onClick={handleGenerateQuiz}
-                className="px-5 py-3 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
+                className="ui-glow-btn px-5 py-3 rounded-xl bg-[#C2410C] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer shrink-0"
               >
                 {isGenerating ? (
                   <>

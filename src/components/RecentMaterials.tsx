@@ -55,7 +55,7 @@ export const RecentMaterials: React.FC<RecentMaterialsProps> = ({
             const labels: Record<string, string> = {
               all: 'All Recent',
               notes: 'Notes',
-              'important-questions': 'Questions',
+              'important-questions': 'Imp. Questions',
               pyqs: 'PYQs',
               'lab-manuals': 'Labs',
             };
@@ -66,10 +66,10 @@ export const RecentMaterials: React.FC<RecentMaterialsProps> = ({
                 key={filter}
                 type="button"
                 onClick={() => setActiveFilter(filter)}
-                className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`ui-glow-btn px-3 py-1 rounded-lg font-medium cursor-pointer whitespace-nowrap ${
                   isSelected
                     ? 'bg-[#1C1917] text-[#FFFFFF]'
-                    : 'bg-[#F2EFE9] text-[#57534E] hover:bg-[#E7E2D7] hover:text-[#1C1917]'
+                    : 'bg-[#F2EFE9] text-[#57534E]'
                 }`}
               >
                 {labels[filter]}
@@ -119,7 +119,7 @@ export const RecentMaterials: React.FC<RecentMaterialsProps> = ({
           <button
             type="button"
             onClick={onViewAllMaterials}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-[#44403C] hover:text-[#C2410C] bg-[#FFFFFF] hover:bg-[#FAF7F2] border border-[#E2DDD3] shadow-xs transition-all cursor-pointer"
+            className="ui-glow-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-[#44403C] bg-[#FFFFFF] border border-[#E2DDD3] shadow-xs cursor-pointer"
           >
             <span>Explore all subjects in archive</span>
             <ArrowRight className="w-3.5 h-3.5" />
