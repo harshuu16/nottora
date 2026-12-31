@@ -36,6 +36,7 @@ import { ReportProblemModal } from './components/ReportProblemModal';
 import { useTheme } from './lib/theme';
 import { AdminPortalModal } from './components/AdminPortalModal';
 import { Footer } from './components/Footer';
+import { NewYear2027Banner, NewYear2027Confetti } from './components/NewYear2027';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { 
   AppRouteState,
@@ -77,6 +78,7 @@ export default function App() {
 
   // Search state in Hero
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [confettiReplayKey, setConfettiReplayKey] = useState(0);
 
   // Modals & Drawers state (synced with browser history)
   const [activeMaterial, setActiveMaterial] = useState<Material | null>(null);
@@ -654,6 +656,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FBF9F5] text-[#1C1917] flex flex-col font-sans">
+      {/* Auto-expiring New Year 2027 Celebration (Dec 31, 2026 – Jan 5, 2027 IST) */}
+      <NewYear2027Confetti replayKey={confettiReplayKey} />
+      <NewYear2027Banner onReplayConfetti={() => setConfettiReplayKey((k) => k + 1)} />
+
       {/* Global Header */}
       <Header
         activeView={view.type}
